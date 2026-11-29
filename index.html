@@ -3,12 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1f6fe5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>OMIRIM - ส่งซ่อมมือถือ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-    // โทนสี: น้ำเงินสว่าง-ขาว (ปรับพาเลตต์ gray ให้เป็นน้ำเงินอมเทา และ blue/indigo ให้สว่างขึ้น)
+    // โทนสี: น้ำเงินสว่าง-ขาว สไตล์โมบายแอป
     tailwind.config = { theme: { extend: { colors: {
-        gray: { 50: '#f3f8ff', 100: '#e8f1ff', 200: '#d3e3fa', 300: '#b4cdef', 400: '#7f9fca', 500: '#56769f', 600: '#3f5d86', 700: '#2c4a78', 800: '#1c3560', 900: '#0f2347' },
+        gray: { 50: '#f4f7fc', 100: '#eaf1fb', 200: '#d7e4f7', 300: '#b8cff0', 400: '#82a0c8', 500: '#5a78a0', 600: '#415f87', 700: '#2b4772', 800: '#19325c', 900: '#0d2142' },
         blue: { 50: '#eef6ff', 100: '#dbeafe', 500: '#3b8bff', 600: '#1f6fe5', 700: '#1558c0' },
         indigo: { 50: '#eef6ff', 100: '#dbeafe', 500: '#3b8bff', 600: '#1f6fe5', 700: '#1558c0' }
     } } } };
@@ -21,15 +24,27 @@
             font-family: 'Prompt', sans-serif;
             touch-action: manipulation;
             -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
             overscroll-behavior-x: none;
             overflow-x: hidden;
             max-width: 100vw;
         }
-        body { background: linear-gradient(180deg, #e3f0ff 0%, #f5faff 55%, #ffffff 100%) fixed; min-height: 100vh; min-height: 100dvh; }
+        body {
+            background: #eef4fc;
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
         /* ป้องกัน Safari บน iOS ซูมอัตโนมัติเวลาแตะช่องกรอกข้อความ */
         @media (max-width: 768px) {
             input, select, textarea { font-size: 16px !important; }
         }
+        /* ซ่อนแถบเลื่อนแนวนอนสำหรับแถบแท็บสถานะแบบมือถือ */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Safe area สำหรับมือถือที่มีแถบขีดด้านล่าง (iPhone / Android Gesture) */
+        .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+        .pt-safe { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+
         @media print {
             .no-print { display: none !important; }
             .print-only { display: block !important; }
@@ -47,15 +62,19 @@
             .print-doc .pd-info td { border: none; padding: 2px 0; }
         }
 
-        /* ===== การเคลื่อนไหว (v1.1.2) ===== */
-        .page-enter-active, .page-leave-active { transition: opacity .2s ease, transform .2s ease; }
-        .page-enter-from { opacity: 0; transform: translateY(8px); }
-        .page-leave-to { opacity: 0; transform: translateY(-4px); }
-        .fade-enter-active, .fade-leave-active { transition: opacity .25s ease, transform .25s ease; }
-        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(6px); }
+        /* ===== การเคลื่อนไหวสไตล์โมบายแอป (v1.2.0) ===== */
+        .page-enter-active, .page-leave-active { transition: opacity .22s ease, transform .22s cubic-bezier(.2,.8,.2,1); }
+        .page-enter-from { opacity: 0; transform: translateY(10px); }
+        .page-leave-to { opacity: 0; transform: translateY(-6px); }
+        .fade-enter-active, .fade-leave-active { transition: opacity .22s ease, transform .22s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(8px); }
+        .sheet-enter-active, .sheet-leave-active { transition: opacity .25s ease; }
+        .sheet-enter-from, .sheet-leave-to { opacity: 0; }
+        .sheet-enter-active .sheet-panel, .sheet-leave-active .sheet-panel { transition: transform .28s cubic-bezier(.2,.9,.3,1); }
+        .sheet-enter-from .sheet-panel, .sheet-leave-to .sheet-panel { transform: translateY(100%); }
         @keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
         .pulse-soft { animation: pulse-soft 1.6s ease-in-out infinite; }
-        button { transition: background-color .2s ease, transform .12s ease; }
+        button { transition: background-color .18s ease, transform .12s ease, box-shadow .18s ease; }
         button:active { transform: scale(.97); }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -64,291 +83,549 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= FRONTEND (CUSTOMER) ================= -->
-        <div v-if="role === 'customer'" class="no-print pb-8">
+<!-- ================= FRONTEND (CUSTOMER - MOBILE APP UI v1.2.0) ================= -->
+        <div v-if="role === 'customer'" class="no-print min-h-screen flex flex-col">
 
-            <!-- แถบชื่อร้าน (ทุกหน้ายกเว้นเข้าสู่ระบบ/สมัคร) -->
-            <div v-if="currentView !== 'login' && currentView !== 'register'" class="pt-4 sm:pt-5 px-4"><div class="text-center"><div class="text-2xl font-bold tracking-[0.3em] text-blue-600">OMIRIM</div><div class="text-[11px] leading-tight text-gray-500">ระบบตรวจสอบสภาพโทรศัพท์มือถือและจัดการคลังสินค้าในงานซ่อม</div></div></div>
+            <!-- แถบหัวแอปด้านบนแบบ Sticky (แสดงเมื่อเข้าสู่ระบบแล้วหรือดูรายละเอียดเคส) -->
+            <header v-if="currentView !== 'login' && currentView !== 'register'" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-blue-100/80 pt-safe">
+                <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
+                    <!-- ปุ่มซ้าย: โลโก้ (หน้าหลัก) หรือ ปุ่มย้อนกลับ (หน้าย่อย) -->
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button v-if="currentView !== 'home'" @click="currentView === 'track' ? backFromTrack() : toHome()" class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 shrink-0" aria-label="ย้อนกลับ">
+                            <i class="fas fa-chevron-left text-sm"></i>
+                        </button>
+                        <div v-if="currentView === 'home'" class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500 text-white flex items-center justify-center shadow-sm shadow-blue-600/30 shrink-0">
+                                <i class="fas fa-mobile-screen-button text-base"></i>
+                            </div>
+                            <div class="leading-tight">
+                                <div class="text-base font-bold tracking-[0.22em] text-blue-600">OMIRIM</div>
+                                <div class="text-[10px] text-gray-400">บริการซ่อมมือถือออนไลน์</div>
+                            </div>
+                        </div>
+                        <h1 v-else class="font-bold text-base text-gray-800 truncate">
+                            {{ currentView === 'form' ? 'แจ้งซ่อมเครื่องใหม่' : (currentView === 'track' ? (track.fromHome ? 'รายละเอียดเคส' : 'ตรวจสอบสถานะ') : 'ใบรับซ่อมเครื่อง') }}
+                        </h1>
+                    </div>
 
-            <!-- หน้าต่างเลือกวิธีส่งเครื่อง (แสดงหลังลูกค้ายืนยันซ่อม) -->
-            <transition name="fade">
-            <div v-if="delivery.show" class="fixed inset-0 z-50 bg-black/40 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
-                <div class="bg-white rounded-lg shadow-lg w-full max-w-lg p-5 sm:p-6 my-4">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-circle-check text-4xl text-green-600"></i>
-                        <h3 class="text-lg sm:text-xl font-bold text-gray-800 mt-2">ยืนยันการซ่อมเรียบร้อย</h3>
-                        <p class="text-xs sm:text-sm text-gray-500">เคส {{ track.result ? track.result.id : '' }} · กรุณาเลือกวิธีส่งเครื่องให้ร้าน</p>
+                    <!-- ปุ่มขวา: โปรไฟล์ / เวอร์ชัน -->
+                    <button v-if="user" @click="profileSheet = true" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 transition">
+                        <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center uppercase">{{ (user.name || user.username || 'U').slice(0, 1) }}</span>
+                        <span class="text-xs font-semibold max-w-[90px] truncate">{{ user.name || user.username }}</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Bottom Sheet: โปรไฟล์บัญชีผู้ใช้ & ออกจากระบบ -->
+            <transition name="sheet">
+            <div v-if="profileSheet && user" @click.self="profileSheet = false" class="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
+                <div class="sheet-panel bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">
+                    <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+                    <div class="flex items-center gap-3.5 pb-4 border-b border-gray-100">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500 text-white text-xl font-bold flex items-center justify-center uppercase shadow-md shadow-blue-600/20">
+                            {{ (user.name || user.username || 'U').slice(0, 1) }}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-gray-900 text-lg truncate">{{ user.name || user.username }}</p>
+                            <p class="text-xs text-gray-500">@{{ user.username }}</p>
+                            <p v-if="user.phone" class="text-xs text-blue-600 mt-0.5"><i class="fas fa-phone mr-1"></i>{{ user.phone }}</p>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                        <button @click="setDelivery('ship')" :class="delivery.method === 'ship' ? 'border-blue-600 bg-blue-50' : 'border-gray-200'" class="border-2 rounded p-3 text-left hover:border-blue-500">
-                            <i class="fas fa-truck-fast text-blue-600 text-xl"></i>
-                            <span class="block font-semibold mt-1 text-sm sm:text-base">จัดส่งตัวเครื่องมาหน้าร้าน</span>
-                            <span class="block text-xs text-gray-500">ส่งทางไปรษณีย์/ขนส่ง</span>
-                        </button>
-                        <button @click="setDelivery('walkin')" :class="delivery.method === 'walkin' ? 'border-blue-600 bg-blue-50' : 'border-gray-200'" class="border-2 rounded p-3 text-left hover:border-blue-500">
-                            <i class="fas fa-person-walking text-blue-600 text-xl"></i>
-                            <span class="block font-semibold mt-1 text-sm sm:text-base">นำเครื่องมาหน้าร้านด้วยตัวเอง</span>
-                            <span class="block text-xs text-gray-500">นำเครื่องมาที่ร้านโดยตรง</span>
-                        </button>
+                    <div class="py-3 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-gray-500 px-2 py-1">
+                            <span>จำนวนเคสทั้งหมด</span>
+                            <span class="font-bold text-gray-800">{{ mine.length }} เคส</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-gray-500 px-2 py-1">
+                            <span>เวอร์ชันแอป</span>
+                            <span class="font-semibold text-blue-600">v{{ version }}</span>
+                        </div>
                     </div>
-                    <div v-if="delivery.method" class="bg-blue-50 border-l-4 border-blue-500 p-3 rounded text-sm mb-3">
-                        <p v-if="delivery.method === 'ship'">กรุณาจ่าหน้าพัสดุตามที่อยู่ร้านด้านล่าง และเขียน <b>รหัสเคส {{ track.result ? track.result.id : '' }}</b> ไว้บนกล่องเพื่อให้ร้านตรวจสอบได้</p>
-                        <p v-else>กรุณานำเครื่องมาที่ร้านตามที่อยู่ด้านล่าง และแจ้ง <b>รหัสเคส {{ track.result ? track.result.id : '' }}</b> กับพนักงาน</p>
+                    <div class="grid grid-cols-2 gap-2.5 pt-2">
+                        <button @click="profileSheet = false" class="py-3 rounded-2xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200">ปิดหน้าต่าง</button>
+                        <button @click="logout" class="py-3 rounded-2xl bg-red-50 text-red-600 font-semibold text-sm hover:bg-red-100"><i class="fas fa-sign-out-alt mr-1"></i>ออกจากระบบ</button>
                     </div>
-                    <div class="border rounded p-3 mb-3">
-                        <p class="text-xs text-gray-500 mb-1"><i class="fas fa-location-dot text-red-500"></i> ที่อยู่ร้าน</p>
-                        <p class="font-semibold text-sm sm:text-base">{{ shop.address }}</p>
-                        <button @click="copyAddress" class="mt-2 text-xs text-blue-600 underline">{{ delivery.copied ? 'คัดลอกแล้ว ✓' : 'คัดลอกที่อยู่' }}</button>
-                    </div>
-                    <a :href="shop.mapUrl" target="_blank" rel="noopener" class="block text-center border border-blue-300 text-blue-600 p-2.5 rounded hover:bg-blue-50 mb-3 text-sm sm:text-base"><i class="fas fa-map-location-dot"></i> เปิดแผนที่ร้านใน Google Maps</a>
-                    <button @click="printDoc('repair')" class="w-full mb-2 border-2 border-blue-500 text-blue-600 p-3 rounded font-bold hover:bg-blue-50"><i class="fas fa-print"></i> พิมพ์ใบแจ้งซ่อม</button>
-                    <button @click="finishDelivery" :disabled="!delivery.method" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700 disabled:opacity-40">ยืนยัน และกลับหน้าหลัก</button>
                 </div>
             </div>
             </transition>
+
+            <!-- Bottom Sheet: เลือกวิธีส่งเครื่อง (แสดงหลังลูกค้ายืนยันซ่อม) -->
+            <transition name="sheet">
+            <div v-if="delivery.show" @click.self="delivery.show = false" class="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
+                <div class="sheet-panel bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg p-5 sm:p-6 pb-safe max-h-[92vh] overflow-y-auto">
+                    <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+                    <div class="text-center mb-4">
+                        <div class="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-check text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-900">ยืนยันการซ่อมเรียบร้อย</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">เคส {{ track.result ? track.result.id : '' }} · เลือกวิธีส่งเครื่องให้ร้าน</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mb-4">
+                        <button @click="setDelivery('ship')" :class="delivery.method === 'ship' ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 bg-white'" class="border-2 rounded-2xl p-3.5 text-left transition">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                                <i class="fas fa-truck-fast text-lg"></i>
+                            </div>
+                            <span class="block font-bold text-xs sm:text-sm text-gray-800 leading-snug">จัดส่งมาหน้าร้าน</span>
+                            <span class="block text-[11px] text-gray-500 mt-0.5">ไปรษณีย์ / ขนส่ง</span>
+                        </button>
+                        <button @click="setDelivery('walkin')" :class="delivery.method === 'walkin' ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 bg-white'" class="border-2 rounded-2xl p-3.5 text-left transition">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                                <i class="fas fa-person-walking text-lg"></i>
+                            </div>
+                            <span class="block font-bold text-xs sm:text-sm text-gray-800 leading-snug">นำมาหน้าร้านเอง</span>
+                            <span class="block text-[11px] text-gray-500 mt-0.5">ส่งที่ร้านโดยตรง</span>
+                        </button>
+                    </div>
+                    <div v-if="delivery.method" class="bg-blue-50 border border-blue-200 p-3 rounded-2xl text-xs sm:text-sm text-blue-900 mb-3">
+                        <p v-if="delivery.method === 'ship'"><i class="fas fa-circle-info text-blue-600 mr-1"></i>จ่าหน้าพัสดุตามที่อยู่ร้านด้านล่าง และเขียน <b>รหัสเคส {{ track.result ? track.result.id : '' }}</b> บนกล่อง</p>
+                        <p v-else><i class="fas fa-circle-info text-blue-600 mr-1"></i>นำเครื่องมาที่ร้านตามที่อยู่ด้านล่าง และแจ้ง <b>รหัสเคส {{ track.result ? track.result.id : '' }}</b> กับพนักงาน</p>
+                    </div>
+                    <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-3.5 mb-3">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs text-gray-500 font-medium"><i class="fas fa-location-dot text-red-500 mr-1"></i>ที่อยู่ร้าน OMIRIM</span>
+                            <button @click="copyAddress" class="text-xs font-semibold text-blue-600 bg-white px-2.5 py-1 rounded-full border border-blue-200">{{ delivery.copied ? 'คัดลอกแล้ว ✓' : 'คัดลอก' }}</button>
+                        </div>
+                        <p class="font-semibold text-xs sm:text-sm text-gray-800 leading-relaxed">{{ shop.address }}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mb-3">
+                        <a :href="shop.mapUrl" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 border border-blue-200 bg-blue-50/50 text-blue-700 py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-blue-100"><i class="fas fa-map-location-dot"></i> แผนที่ร้าน</a>
+                        <button @click="printDoc('repair')" class="flex items-center justify-center gap-1.5 border border-blue-200 bg-white text-blue-700 py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-blue-50"><i class="fas fa-print"></i> ใบแจ้งซ่อม</button>
+                    </div>
+                    <button @click="finishDelivery" :disabled="!delivery.method" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold text-sm sm:text-base shadow-md shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-40">ยืนยัน และกลับหน้าหลัก</button>
+                </div>
+            </div>
+            </transition>
+
+            <!-- เนื้อหาหลักของแต่ละหน้า -->
+            <main class="flex-1 w-full">
             <transition name="page" mode="out-in" appear>
             <div :key="currentView">
 
-            <!-- เข้าสู่ระบบ -->
-            <div v-if="currentView === 'login'" class="flex items-center justify-center min-h-screen px-4 py-6">
-                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg w-full max-w-sm text-center">
-                    <div class="text-center mb-5"><div class="text-2xl font-bold tracking-[0.3em] text-blue-600">OMIRIM</div><div class="text-[11px] leading-tight text-gray-500">ระบบตรวจสอบสภาพโทรศัพท์มือถือและจัดการคลังสินค้าในงานซ่อม</div></div>
-                    <h2 class="text-xl font-bold mb-6 text-gray-800">ระบบส่งซ่อมมือถือ</h2>
-                    <input v-model.trim="lf.username" @keyup.enter="login" type="text" placeholder="Username" autocomplete="username" class="w-full p-3 border rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <input v-model="lf.password" @keyup.enter="login" type="password" placeholder="Password" autocomplete="current-password" class="w-full p-3 border rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <button @click="login" :disabled="authBusy" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700 mb-2 disabled:opacity-50">เข้าสู่ระบบ</button>
-                    <p v-if="authError" class="text-red-500 text-sm mt-2">{{ authError }}</p>
-                    <div class="flex justify-between text-sm text-gray-500 mt-4">
-                        <a href="#" @click.prevent="goRegister" class="hover:text-blue-600">สมัครสมาชิก</a>
-                        <a href="#" @click.prevent="authError = 'กรุณาติดต่อร้านเพื่อรีเซ็ตรหัสผ่าน'" class="hover:text-blue-600">ลืมรหัสผ่าน?</a>
+            <!-- ========== 1. เข้าสู่ระบบ (สไตล์แอปมือถือ) ========== -->
+            <div v-if="currentView === 'login'" class="min-h-screen flex flex-col justify-center px-5 py-8 bg-gradient-to-b from-blue-600 via-blue-500 to-blue-100/40 sm:bg-none">
+                <div class="w-full max-w-sm mx-auto">
+                    <!-- โลโก้ด้านบน -->
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 rounded-3xl bg-white text-blue-600 shadow-lg shadow-blue-900/15 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-mobile-screen-button text-3xl"></i>
+                        </div>
+                        <div class="text-3xl font-bold tracking-[0.3em] text-white sm:text-blue-600">OMIRIM</div>
+                        <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">ระบบประเมินอาการและส่งซ่อมโทรศัพท์มือถือ</p>
+                    </div>
+
+                    <!-- การ์ดฟอร์มล็อกอิน -->
+                    <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
+                        <h2 class="text-lg font-bold text-gray-800 mb-5 text-center">เข้าสู่ระบบใช้งาน</h2>
+                        <div class="space-y-3.5 mb-5">
+                            <div class="relative">
+                                <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model.trim="lf.username" @keyup.enter="login" type="text" placeholder="Username" autocomplete="username" class="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                            <div class="relative">
+                                <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model="lf.password" @keyup.enter="login" type="password" placeholder="Password" autocomplete="current-password" class="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            </div>
+                        </div>
+                        <button @click="login" :disabled="authBusy" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-50">
+                            <i v-if="authBusy" class="fas fa-circle-notch fa-spin mr-1.5"></i>เข้าสู่ระบบ
+                        </button>
+                        <p v-if="authError" class="text-red-500 text-xs text-center mt-3 bg-red-50 py-2 px-3 rounded-xl">{{ authError }}</p>
+                        <div class="flex justify-between items-center text-xs sm:text-sm text-gray-500 mt-5 pt-4 border-t border-gray-100">
+                            <a href="#" @click.prevent="goRegister" class="text-blue-600 font-semibold hover:underline">สมัครสมาชิกใหม่</a>
+                            <a href="#" @click.prevent="authError = 'กรุณาติดต่อร้านเพื่อรีเซ็ตรหัสผ่าน'" class="hover:text-blue-600">ลืมรหัสผ่าน?</a>
+                        </div>
+                    </div>
+                    <p class="text-center text-[11px] text-gray-500 mt-6">OMIRIM Mobile App · Version {{ version }}</p>
+                </div>
+            </div>
+
+            <!-- ========== 2. สมัครสมาชิก (สไตล์แอปมือถือ) ========== -->
+            <div v-if="currentView === 'register'" class="min-h-screen flex flex-col justify-center px-5 py-8 bg-gradient-to-b from-blue-600 via-blue-500 to-blue-100/40 sm:bg-none">
+                <div class="w-full max-w-sm mx-auto">
+                    <div class="text-center mb-5">
+                        <div class="text-2xl font-bold tracking-[0.3em] text-white sm:text-blue-600">OMIRIM</div>
+                        <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">สร้างบัญชีเพื่อติดตามสถานะงานซ่อมของคุณ</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
+                        <h2 class="text-lg font-bold text-gray-800 mb-5 text-center">สมัครสมาชิก</h2>
+                        <div class="space-y-3 mb-5">
+                            <div class="relative">
+                                <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model.trim="rf.username" type="text" placeholder="Username (อย่างน้อย 3 ตัวอักษร)" autocomplete="username" class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="relative">
+                                <i class="fas fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model.trim="rf.phone" type="tel" inputmode="tel" placeholder="เบอร์โทรศัพท์มือถือ (เช่น 0812345678)" autocomplete="tel" class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="relative">
+                                <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model="rf.password" type="password" placeholder="Password (อย่างน้อย 6 ตัวอักษร)" autocomplete="new-password" class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="relative">
+                                <i class="fas fa-shield-halved absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input v-model="rf.confirm" @keyup.enter="register" type="password" placeholder="ยืนยัน Password" autocomplete="new-password" class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                        <button @click="register" :disabled="authBusy" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-50">
+                            <i v-if="authBusy" class="fas fa-circle-notch fa-spin mr-1.5"></i>สมัครและเข้าสู่ระบบ
+                        </button>
+                        <p v-if="authError" class="text-red-500 text-xs text-center mt-3 bg-red-50 py-2 px-3 rounded-xl">{{ authError }}</p>
+                        <button @click="currentView = 'login'; authError = ''" class="mt-4 w-full py-2 text-xs sm:text-sm text-gray-500 hover:text-blue-600 font-medium">← กลับไปหน้าเข้าสู่ระบบ</button>
                     </div>
                 </div>
             </div>
 
-            <!-- สมัครสมาชิก (เพิ่มช่องเบอร์โทรศัพท์มือถือ) -->
-            <div v-if="currentView === 'register'" class="flex items-center justify-center min-h-screen py-6 px-4">
-                <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg w-full max-w-sm">
-                    <div class="text-center mb-4"><div class="text-2xl font-bold tracking-[0.3em] text-blue-600">OMIRIM</div><div class="text-[11px] leading-tight text-gray-500">ระบบตรวจสอบสภาพโทรศัพท์มือถือและจัดการคลังสินค้าในงานซ่อม</div></div>
-                    <h2 class="text-xl font-bold mb-6 text-gray-800 text-center">สมัครสมาชิก</h2>
-                    <input v-model.trim="rf.username" type="text" placeholder="Username (อย่างน้อย 3 ตัวอักษร)" autocomplete="username" class="w-full p-3 border rounded mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <input v-model.trim="rf.phone" type="tel" inputmode="tel" placeholder="เบอร์โทรศัพท์มือถือ (เช่น 0812345678)" autocomplete="tel" class="w-full p-3 border rounded mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <input v-model="rf.password" type="password" placeholder="Password (อย่างน้อย 6 ตัวอักษร)" autocomplete="new-password" class="w-full p-3 border rounded mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <input v-model="rf.confirm" @keyup.enter="register" type="password" placeholder="ยืนยัน Password" autocomplete="new-password" class="w-full p-3 border rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <button @click="register" :disabled="authBusy" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700 disabled:opacity-50">สมัครและเข้าสู่ระบบ</button>
-                    <p v-if="authError" class="text-red-500 text-sm mt-3">{{ authError }}</p>
-                    <button @click="currentView = 'login'; authError = ''" class="mt-5 w-full text-sm text-gray-500 underline">กลับไปหน้าเข้าสู่ระบบ</button>
-                </div>
-            </div>
+            <!-- ========== 3. หน้าหลัก (Home - Mobile App Feed) ========== -->
+            <div v-if="currentView === 'home' && user" class="max-w-lg mx-auto px-4 pt-4 pb-28">
 
-            <!-- หน้าหลัก: สถานะเคสของผู้ใช้ + เพิ่มเคสใหม่ -->
-            <div v-if="currentView === 'home' && user" class="max-w-4xl mx-auto py-5 sm:py-8 px-3 sm:px-4">
-                <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 mb-5 sm:mb-6">
-                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <!-- การ์ดต้อนรับ & ปุ่มลัดแจ้งซ่อม (Hero Card) -->
+                <div class="bg-gradient-to-br from-blue-600 via-blue-600 to-blue-500 text-white rounded-3xl p-5 shadow-lg shadow-blue-600/20 mb-4 relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+                    <div class="absolute -right-2 -bottom-8 w-20 h-20 rounded-full bg-white/10 pointer-events-none"></div>
+                    <div class="relative flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="text-xs sm:text-sm text-gray-500">ยินดีต้อนรับ</p>
-                            <h2 class="text-xl sm:text-2xl font-bold text-gray-800 truncate"><i class="fas fa-user-circle text-blue-600"></i> {{ user.name || user.username }}</h2>
-                            <p class="text-xs text-gray-500">@{{ user.username }}<span v-if="user.phone"> · {{ user.phone }}</span></p>
+                            <p class="text-xs text-blue-100">สวัสดีคุณ</p>
+                            <h2 class="text-xl font-bold truncate mt-0.5">{{ user.name || user.username }}</h2>
+                            <p class="text-xs text-blue-100 mt-1">เคสส่งซ่อมทั้งหมด <b>{{ mine.length }}</b> รายการ</p>
                         </div>
-                        <div class="flex gap-2 w-full sm:w-auto">
-                            <button @click="newCase" class="flex-1 sm:flex-none bg-blue-600 text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded font-bold text-sm sm:text-base hover:bg-blue-700"><i class="fas fa-plus"></i> เพิ่มเคสใหม่</button>
-                            <button @click="logout" class="border border-red-300 text-red-500 px-3 sm:px-4 py-2.5 sm:py-2 rounded text-sm sm:text-base hover:bg-red-50 whitespace-nowrap">ออกจากระบบ</button>
-                        </div>
+                        <button @click="newCase" class="bg-white text-blue-600 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm shadow-sm hover:bg-blue-50 shrink-0 flex items-center gap-1.5">
+                            <i class="fas fa-plus-circle"></i> แจ้งซ่อมใหม่
+                        </button>
                     </div>
                 </div>
 
-                <!-- แจ้งเตือนข้อเสนอราคา -->
+                <!-- แจ้งเตือนเมื่อมีข้อเสนอราคารอตัดสินใจ -->
                 <transition name="fade">
-                <div v-if="pendingCount" class="bg-yellow-50 border-l-4 border-yellow-400 p-3.5 sm:p-4 rounded mb-5 sm:mb-6 text-xs sm:text-sm text-yellow-800">
-                    <i class="fas fa-bell pulse-soft"></i> คุณมี <b>{{ pendingCount }}</b> เคสที่ร้านเสนอราคามาแล้ว รอคุณตัดสินใจ (ซ่อม / ไม่ซ่อม)
+                <div v-if="pendingCount" class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl mb-4 flex items-center gap-3 text-xs sm:text-sm text-amber-900 shadow-sm">
+                    <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-600 flex items-center justify-center shrink-0">
+                        <i class="fas fa-bell pulse-soft"></i>
+                    </div>
+                    <div class="flex-1 leading-snug">
+                        คุณมี <b>{{ pendingCount }} เคส</b> ที่ร้านเสนอราคามาแล้ว แตะที่เคสเพื่อเลือกยืนยันซ่อม
+                    </div>
                 </div>
                 </transition>
 
-                <!-- สรุปสถานะ (กดเพื่อกรอง) -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
-                    <button @click="mineFilter = ''" :class="mineFilter === '' ? 'ring-2 ring-blue-500' : ''" class="bg-white rounded shadow p-3 sm:p-4 text-left border-l-4 border-blue-500">
-                        <p class="text-xs text-gray-500">เคสทั้งหมด</p><p class="text-xl sm:text-2xl font-bold">{{ mine.length }}</p>
+                <!-- แถบตัวกรองสถานะแบบปัดเลื่อนซ้าย-ขวา (Mobile Filter Chips) -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-4 -mx-4 px-4">
+                    <button @click="mineFilter = ''" :class="mineFilter === '' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                        <span>ทั้งหมด</span>
+                        <span :class="mineFilter === '' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'" class="px-1.5 py-0.5 rounded-full text-[10px]">{{ mine.length }}</span>
                     </button>
-                    <button v-for="s in statusSummary" :key="s.key" @click="mineFilter = s.key" :class="[s.border, mineFilter === s.key ? 'ring-2 ring-blue-500' : '']" class="bg-white rounded shadow p-3 sm:p-4 text-left border-l-4">
-                        <p class="text-xs text-gray-500 truncate">{{ s.key }}</p><p class="text-xl sm:text-2xl font-bold">{{ s.count }}</p>
+                    <button v-for="s in statusSummary" :key="s.key" @click="mineFilter = s.key" :class="mineFilter === s.key ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                        <span>{{ s.key }}</span>
+                        <span :class="mineFilter === s.key ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'" class="px-1.5 py-0.5 rounded-full text-[10px]">{{ s.count }}</span>
                     </button>
                 </div>
 
-                <!-- รายการเคส -->
-                <h3 class="font-bold text-gray-800 mb-3">เคสของฉัน <span v-if="mineFilter" class="text-sm font-normal text-gray-500">· กรอง: {{ mineFilter }}</span></h3>
+                <!-- หัวข้อรายการ -->
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h3 class="font-bold text-gray-800 text-sm">รายการเคสของฉัน</h3>
+                    <span class="text-[11px] text-gray-400">แตะเพื่อดูรายละเอียด</span>
+                </div>
+
+                <!-- การ์ดรายการเคส (แตะได้ทั้งใบเหมือนแอปมือถือ) -->
                 <transition-group name="fade" tag="div" class="space-y-3">
-                    <div v-for="c in mineFiltered" :key="c.id" :class="statusBorder(c.status)" class="bg-white rounded-lg shadow p-4 border-l-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                        <div class="min-w-0 flex-1">
-                            <p class="font-bold text-gray-800">{{ c.id }} <span class="text-xs font-normal text-gray-400 ml-1">{{ c.date }}</span></p>
-                            <p class="text-sm text-gray-600 break-words"><i class="fas fa-mobile-alt w-4"></i> {{ c.model }} · <span class="text-red-500">{{ c.problem }}</span></p>
-                            <div class="flex gap-1.5 flex-wrap mt-2">
-                                <span v-if="needsDecision(c)" class="pulse-soft text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full"><i class="fas fa-tags"></i> ร้านเสนอราคาแล้ว รอตัดสินใจ</span>
-                                <span v-else-if="c.decision === 'accept'" class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full"><i class="fas fa-check-circle"></i> เลือกซ่อม: {{ chosenLabel(c) }}</span>
-                                <span v-else-if="c.decision === 'decline'" class="text-xs bg-red-50 text-red-600 px-2 py-0.5 rounded-full"><i class="fas fa-times-circle"></i> เลือกไม่ซ่อม</span>
-                                <span v-if="c.received_at" class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full"><i class="fas fa-box-open"></i> ร้านรับเครื่องแล้ว</span>
-                                <span v-if="lastFrom(c) === 'admin'" class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full"><i class="fas fa-comment-dots"></i> มีข้อความจากร้าน</span>
-                                <span v-else-if="lastFrom(c) === 'customer'" class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full"><i class="fas fa-paper-plane"></i> ส่งข้อความแล้ว รอร้านตอบ</span>
+                    <div v-for="c in mineFiltered" :key="c.id" @click="openCase(c)" class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100/70 active:scale-[0.985] transition cursor-pointer hover:border-blue-300">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-bold text-gray-900 text-sm">{{ c.id }}</span>
+                                <span class="text-[11px] text-gray-400">· {{ c.date }}</span>
+                            </div>
+                            <span :class="badge(c.status)" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0">{{ c.status }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-gray-800 truncate"><i class="fas fa-mobile-screen text-blue-500 mr-1.5"></i>{{ c.model }}</p>
+                                <p class="text-xs text-red-500 mt-0.5 line-clamp-1">{{ c.problem }}</p>
+                            </div>
+                            <div class="w-8 h-8 rounded-full bg-gray-50 text-gray-400 flex items-center justify-center shrink-0">
+                                <i class="fas fa-chevron-right text-xs"></i>
                             </div>
                         </div>
-                        <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-0">
-                            <span :class="badge(c.status)" class="px-3 py-1 rounded-full text-xs whitespace-nowrap">{{ c.status }}</span>
-                            <button @click="openCase(c)" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-blue-700">ดูรายละเอียด</button>
+                        <!-- ป้ายสถานะย่อย -->
+                        <div v-if="needsDecision(c) || c.decision || c.received_at || lastFrom(c)" class="flex gap-1.5 flex-wrap mt-3 pt-2.5 border-t border-gray-100">
+                            <span v-if="needsDecision(c)" class="pulse-soft text-[11px] font-semibold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full"><i class="fas fa-tags mr-1"></i>รอตัดสินใจราคา</span>
+                            <span v-else-if="c.decision === 'accept'" class="text-[11px] bg-green-50 text-green-700 px-2.5 py-0.5 rounded-full"><i class="fas fa-check-circle mr-1"></i>{{ chosenLabel(c) }}</span>
+                            <span v-else-if="c.decision === 'decline'" class="text-[11px] bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full"><i class="fas fa-times-circle mr-1"></i>ไม่ซ่อม</span>
+                            <span v-if="c.received_at" class="text-[11px] bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full"><i class="fas fa-box-open mr-1"></i>ร้านรับเครื่องแล้ว</span>
+                            <span v-if="lastFrom(c) === 'admin'" class="text-[11px] bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full"><i class="fas fa-comment-dots mr-1"></i>ข้อความจากร้าน</span>
+                            <span v-else-if="lastFrom(c) === 'customer'" class="text-[11px] bg-gray-100 text-gray-500 px-2.5 py-0.5 rounded-full"><i class="fas fa-paper-plane mr-1"></i>รอร้านตอบ</span>
                         </div>
                     </div>
                 </transition-group>
-                <div v-if="!mineFiltered.length" class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
-                    <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
-                    <p v-if="!mine.length">ยังไม่มีเคสส่งซ่อม กด <b>"เพิ่มเคสใหม่"</b> เพื่อส่งเครื่องของคุณ</p>
-                    <p v-else>ไม่มีเคสในสถานะ "{{ mineFilter }}"</p>
+
+                <!-- กรณีไม่มีเคส -->
+                <div v-if="!mineFiltered.length" class="bg-white rounded-3xl p-10 text-center border border-blue-100/70 shadow-sm mt-2">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-400 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-mobile-screen text-2xl"></i>
+                    </div>
+                    <p class="font-semibold text-gray-700 text-sm" v-if="!mine.length">ยังไม่มีรายการส่งซ่อม</p>
+                    <p class="font-semibold text-gray-700 text-sm" v-else>ไม่มีเคสในสถานะ "{{ mineFilter }}"</p>
+                    <p class="text-xs text-gray-400 mt-1" v-if="!mine.length">กดปุ่ม "+ แจ้งซ่อมใหม่" ด้านล่างเพื่อเริ่มต้น</p>
                 </div>
             </div>
 
-            <!-- ฟอร์มส่งซ่อม -->
-            <div v-if="currentView === 'form'" class="max-w-4xl mx-auto py-5 sm:py-10 px-3 sm:px-4">
-                <div class="bg-white p-5 sm:p-8 rounded-lg shadow-lg">
-                    <div class="flex flex-wrap justify-between items-center gap-2 mb-6 border-b pb-4">
-                        <h2 class="text-lg sm:text-2xl font-bold text-gray-800">แบบฟอร์มส่งซ่อมเครื่อง (เคสใหม่)</h2>
-                        <div class="flex items-center gap-4 text-sm"><button @click="toHome" class="text-blue-500 hover:text-blue-700"><i class="fas fa-home"></i> หน้าหลัก</button><button @click="logout" class="text-red-500 hover:text-red-700">ออกจากระบบ</button></div>
-                    </div>
+            <!-- ========== 4. ฟอร์มส่งซ่อม (แบ่งเป็นการ์ดอ่านง่ายบนมือถือ) ========== -->
+            <div v-if="currentView === 'form'" class="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
 
-                    <!-- ส่วนที่ 2: ข้อมูลเครื่องและอาการเสีย -->
-                    <h3 class="text-base sm:text-lg font-semibold mb-4 text-blue-600 border-l-4 border-blue-600 pl-2">ส่วนที่ 2: ข้อมูลอุปกรณ์</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4">
-                        <select v-model="form.model" class="p-3 border rounded w-full bg-white">
-                            <option value="">-- เลือกรุ่น (IOS) --</option>
-                            <option v-for="m in iosModels" :value="m">{{ m }}</option>
-                        </select>
-                        <input v-model="form.color" type="text" placeholder="สีตัวเครื่อง" class="p-3 border rounded w-full">
-                        <input v-model="form.model_number" type="text" placeholder="โมเดลตัวเครื่อง (ถ้าทราบ)" class="p-3 border rounded w-full">
+                <!-- การ์ด 1: ข้อมูลตัวเครื่อง -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="w-7 h-7 rounded-xl bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">1</span>
+                        <h3 class="font-bold text-gray-800 text-sm">ข้อมูลตัวเครื่อง</h3>
                     </div>
-                    <div class="mb-6">
-                        <p class="text-sm text-gray-600 mb-2">เลือกอาการที่พบ <span class="text-gray-400">(เลือกได้หลายข้อ)</span></p>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mb-3">
-                            <label v-for="p in problemOptions" :key="p" :class="form.problems.includes(p) ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-gray-200 bg-white text-gray-700'" class="border-2 rounded p-2.5 sm:p-3 cursor-pointer text-xs sm:text-sm flex items-center gap-2 hover:border-blue-400">
-                                <input type="checkbox" :value="p" v-model="form.problems" class="accent-blue-600 shrink-0"> <span class="leading-tight">{{ p }}</span>
-                            </label>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">รุ่นโทรศัพท์ (iOS) <span class="text-red-500">*</span></label>
+                            <select v-model="form.model" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- แตะเพื่อเลือกรุ่น --</option>
+                                <option v-for="m in iosModels" :value="m">{{ m }}</option>
+                            </select>
                         </div>
-                        <textarea v-model="form.problem_desc" rows="3" :placeholder="form.problems.includes('อื่นๆ') ? 'อธิบายอาการเสีย (จำเป็นเมื่อเลือก อื่นๆ)' : 'อธิบายอาการเพิ่มเติม (ถ้ามี)'" class="w-full p-3 border rounded"></textarea>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">สีตัวเครื่อง</label>
+                                <input v-model="form.color" type="text" placeholder="เช่น ดำ, ทอง" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">โมเดล (ถ้าทราบ)</label>
+                                <input v-model="form.model_number" type="text" placeholder="เช่น TH/A" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
                     </div>
+                </div>
 
-                    <!-- ส่วนที่ 3: รูปภาพ -->
-                    <h3 class="text-base sm:text-lg font-semibold mb-4 text-blue-600 border-l-4 border-blue-600 pl-2">ส่วนที่ 3: แนบรูปภาพตัวเครื่องรอบๆ (จำเป็น 4 รูป)</h3>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-                        <label v-for="i in 4" :key="i" class="border-2 border-dashed border-gray-300 rounded text-center cursor-pointer hover:bg-gray-50 flex flex-col items-center justify-center h-28 sm:h-32 overflow-hidden relative">
-                            <input type="file" accept="image/*" class="hidden" @change="pickPhoto($event, i - 1)">
-                            <img v-if="form.photos[i - 1]" :src="form.photos[i - 1]" class="absolute inset-0 w-full h-full object-cover">
-                            <template v-else><i class="fas fa-camera text-2xl text-gray-400 mb-1.5"></i><span class="text-xs sm:text-sm text-gray-500">อัพโหลดรูปที่ {{ i }}</span></template>
+                <!-- การ์ด 2: อาการที่พบ -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-xl bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">2</span>
+                            <h3 class="font-bold text-gray-800 text-sm">อาการที่พบ <span class="text-red-500">*</span></h3>
+                        </div>
+                        <span class="text-[11px] text-gray-400">เลือกได้หลายข้อ</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mb-3">
+                        <label v-for="p in problemOptions" :key="p" :class="form.problems.includes(p) ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold shadow-sm' : 'border-gray-200 bg-gray-50/70 text-gray-700'" class="border-2 rounded-2xl p-3 cursor-pointer text-xs flex items-center gap-2 transition">
+                            <input type="checkbox" :value="p" v-model="form.problems" class="accent-blue-600 w-4 h-4 shrink-0 rounded">
+                            <span class="leading-tight">{{ p }}</span>
                         </label>
                     </div>
-
-                    <button @click="submitForm" :disabled="submitting" class="w-full bg-blue-600 text-white p-3.5 sm:p-4 rounded font-bold text-base sm:text-lg hover:bg-blue-700 disabled:opacity-50">{{ submitting ? 'กำลังส่งเคส...' : 'ยืนยันการส่งซ่อม' }}</button>
+                    <textarea v-model="form.problem_desc" rows="3" :placeholder="form.problems.includes('อื่นๆ') ? 'อธิบายอาการเสีย (จำเป็นเมื่อเลือก อื่นๆ)' : 'อธิบายอาการเพิ่มเติม (ถ้ามี)'" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"></textarea>
                 </div>
+
+                <!-- การ์ด 3: แนบรูปภาพตัวเครื่อง 4 มุม -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-xl bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">3</span>
+                            <h3 class="font-bold text-gray-800 text-sm">รูปตัวเครื่องรอบๆ <span class="text-red-500">*</span></h3>
+                        </div>
+                        <span class="text-[11px] font-semibold" :class="form.photos.filter(Boolean).length === 4 ? 'text-green-600' : 'text-blue-600'">{{ form.photos.filter(Boolean).length }}/4 รูป</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label v-for="i in 4" :key="i" :class="form.photos[i - 1] ? 'border-blue-400' : 'border-dashed border-gray-300 bg-gray-50'" class="border-2 rounded-2xl text-center cursor-pointer flex flex-col items-center justify-center aspect-[4/3] overflow-hidden relative transition active:scale-95">
+                            <input type="file" accept="image/*" class="hidden" @change="pickPhoto($event, i - 1)">
+                            <img v-if="form.photos[i - 1]" :src="form.photos[i - 1]" class="absolute inset-0 w-full h-full object-cover">
+                            <span v-if="form.photos[i - 1]" class="absolute bottom-1.5 right-1.5 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full"><i class="fas fa-camera mr-1"></i>เปลี่ยน</span>
+                            <template v-else>
+                                <div class="w-10 h-10 rounded-full bg-white shadow-sm text-blue-500 flex items-center justify-center mb-1.5">
+                                    <i class="fas fa-camera text-base"></i>
+                                </div>
+                                <span class="text-xs font-medium text-gray-500">รูปที่ {{ i }}</span>
+                            </template>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- ปุ่มยืนยันส่งซ่อม -->
+                <button @click="submitForm" :disabled="submitting" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-base shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-50">
+                    <i v-if="submitting" class="fas fa-circle-notch fa-spin mr-1.5"></i>{{ submitting ? 'กำลังส่งเคส...' : 'ยืนยันการส่งซ่อม' }}
+                </button>
             </div>
 
-            <!-- ตรวจสอบสถานะเคส / รายละเอียดเคส -->
-            <div v-if="currentView === 'track'" class="max-w-md mx-auto py-5 sm:py-10 px-3 sm:px-4">
-                <div class="bg-white p-5 sm:p-8 rounded-lg shadow-lg">
-                    <h2 class="text-xl sm:text-2xl font-bold mb-4 text-gray-800">{{ track.fromHome ? 'รายละเอียดเคส' : 'ตรวจสอบสถานะเคส' }}</h2>
-                    <template v-if="!track.fromHome">
-                        <input v-model="track.id" placeholder="รหัสเคส เช่น OMP-0001" class="w-full p-3 border rounded mb-3">
-                        <input v-model="track.phone" placeholder="เบอร์โทรที่ใช้ส่งซ่อม" class="w-full p-3 border rounded mb-3">
-                        <button @click="checkTrack" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700">ตรวจสอบ</button>
-                    </template>
-                    <transition name="fade"><p v-if="track.error" class="text-red-500 text-sm mt-3">{{ track.error }}</p></transition>
-                    <transition name="fade">
-                    <div v-if="track.result" :class="track.fromHome ? '' : 'mt-5 border-t pt-4'">
-                        <p class="text-sm text-gray-500">{{ track.result.id }} · {{ track.result.model }}</p>
-                        <p v-if="track.result.problem" class="text-sm text-gray-500 break-words">อาการ: {{ track.result.problem }} · วันที่ {{ track.result.date }}</p>
-                        <p class="mt-2">สถานะ: <span :class="badge(track.result.status)" class="px-3 py-1 rounded-full text-xs font-bold">{{ track.result.status }}</span></p>
-                        <p v-if="track.result.received_at" class="mt-2 text-sm text-green-700"><i class="fas fa-box-open"></i> ร้านรับเครื่องแล้ว ({{ track.result.received_at }}) · ผู้รับเครื่อง: {{ track.result.received_by || '-' }}</p>
-                        <div v-if="canScreenPw(track.result)" class="mt-3 border rounded p-3">
-                            <p class="text-sm font-semibold text-gray-700 mb-1"><i class="fas fa-lock text-blue-600"></i> รหัสผ่านหน้าจอเครื่อง</p>
-                            <p class="text-xs text-gray-500 mb-2">ร้านรับเครื่องแล้ว — กรอกรหัสผ่านหน้าจอเพื่อให้ช่างทดสอบเครื่อง</p>
-                            <div class="flex gap-2"><input v-model="spw" type="text" :placeholder="track.result.screen_password ? 'บันทึกแล้ว (กรอกใหม่เพื่อเปลี่ยน)' : 'รหัสผ่านหน้าจอ'" class="flex-1 min-w-0 p-2 border rounded"><button @click="saveScreenPw" :disabled="!spw.trim() || track.busy" class="bg-blue-600 text-white px-4 rounded hover:bg-blue-700 disabled:opacity-40 shrink-0">บันทึก</button></div>
-                            <p v-if="track.result.screen_password" class="text-xs text-green-700 mt-1"><i class="fas fa-circle-check"></i> บันทึกรหัสแล้ว</p>
-                        </div>
-                        <!-- ข้อความกับร้าน -->
-                        <div class="mt-4">
-                            <h3 class="font-semibold text-gray-700 mb-2"><i class="fas fa-comments text-blue-600"></i> ข้อความกับร้าน</h3>
-                            <chat-thread :msgs="msgsOf(track.result)" me="customer" :send="sendMsg" :room="rooms[track.result.id] || ''" height="h-56"></chat-thread>
-                        </div>
+            <!-- ========== 5. รายละเอียดเคส / ตรวจสอบสถานะ ========== -->
+            <div v-if="currentView === 'track'" class="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
 
-                        <!-- เสนอราคาจากร้าน -->
-                        <div v-if="track.result.offers && track.result.offers.length" class="mt-4">
-                            <button @click="track.showOffers = !track.showOffers" class="w-full bg-indigo-600 text-white p-3 rounded font-bold hover:bg-indigo-700 text-sm sm:text-base">
-                                <i class="fas fa-tags"></i> เสนอราคา ({{ track.result.offers.length }} ตัวเลือก)
-                                <span v-if="!track.result.decision && isOpen(track.result)" class="ml-1 text-xs bg-yellow-300 text-yellow-900 px-2 py-0.5 rounded-full">รอการตัดสินใจ</span>
-                                <i :class="track.showOffers ? 'fa-chevron-up' : 'fa-chevron-down'" class="fas ml-2 text-xs"></i>
-                            </button>
-                            <transition name="fade">
-                            <div v-if="track.showOffers" class="mt-3 border rounded p-3">
-                                <p class="text-xs text-gray-500 mb-3">ร้านเสนอเมื่อ {{ track.result.offer_date }} · ร้านเสนออะไหล่ไว้ให้เลือก เลือกว่าจะเปลี่ยนเป็นอะไหล่ชิ้นไหน (ประเภทไหน ราคาเท่าไหร่) แล้วกดยืนยันซ่อม หรือเลือกไม่ซ่อม</p>
-                                <label v-for="o in track.result.offers" :key="o.id" :class="track.pick === o.id ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200'" class="flex items-center gap-3 border-2 rounded p-3 mb-2 cursor-pointer">
-                                    <input type="radio" :value="o.id" v-model="track.pick" :disabled="!isOpen(track.result)" class="shrink-0">
-                                    <span class="flex-1 min-w-0"><span class="block font-semibold text-sm">{{ o.category }} · {{ o.type }}</span><span class="block text-xs text-gray-500">{{ o.model }} · รับประกัน {{ warranty(o.category, o.type) }} วัน</span></span>
-                                    <b class="text-indigo-600 whitespace-nowrap text-sm sm:text-base">{{ baht(o.price) }}</b>
-                                </label>
-                                <div v-if="track.result.decision === 'accept'" class="bg-green-50 border-l-4 border-green-500 p-3 rounded text-sm mt-3">
-                                    <i class="fas fa-check-circle text-green-600"></i> คุณเลือก <b>ซ่อม</b> ({{ track.result.decision_date }})
-                                    <button v-if="isOpen(track.result)" @click="openDelivery" class="block mt-2 text-blue-600 underline text-xs"><i class="fas fa-truck-fast"></i> วิธีส่งเครื่อง / ที่อยู่และแผนที่ร้าน</button>
-                                </div>
-                                <div v-else-if="track.result.decision === 'decline'" class="bg-red-50 border-l-4 border-red-500 p-3 rounded text-sm mt-3">
-                                    <i class="fas fa-times-circle text-red-500"></i> คุณเลือก <b>ไม่ซ่อม</b> ({{ track.result.decision_date }})
-                                </div>
-                                <div v-if="isOpen(track.result)" class="flex gap-2 mt-3">
-                                    <button @click="decide('accept')" :disabled="!track.pick || track.busy" class="flex-1 bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700 disabled:opacity-40 text-sm sm:text-base">{{ track.result.decision === 'accept' ? 'เปลี่ยนเป็นตัวเลือกนี้' : 'ยืนยันซ่อม' }}</button>
-                                    <button @click="decide('decline')" :disabled="track.busy" class="flex-1 bg-red-500 text-white p-3 rounded font-bold hover:bg-red-600 disabled:opacity-40 text-sm sm:text-base">ไม่ซ่อม</button>
-                                </div>
+                <!-- ค้นหาเคส (กรณีไม่ได้เข้าจากหน้าหลัก) -->
+                <div v-if="!track.fromHome" class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70 space-y-3">
+                    <input v-model="track.id" placeholder="รหัสเคส เช่น OMP-0001" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input v-model="track.phone" placeholder="เบอร์โทรที่ใช้ส่งซ่อม" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button @click="checkTrack" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold hover:bg-blue-700">ตรวจสอบสถานะ</button>
+                </div>
+
+                <transition name="fade">
+                <p v-if="track.error" class="bg-red-50 border border-red-200 text-red-600 text-sm p-4 rounded-2xl text-center">{{ track.error }}</p>
+                </transition>
+
+                <transition name="fade">
+                <div v-if="track.result" class="space-y-4">
+
+                    <!-- การ์ดสรุปเคส -->
+                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <div>
+                                <p class="text-[11px] text-gray-400">รหัสเคสส่งซ่อม</p>
+                                <h2 class="text-xl font-bold text-gray-900">{{ track.result.id }}</h2>
                             </div>
-                            </transition>
+                            <span :class="badge(track.result.status)" class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">{{ track.result.status }}</span>
                         </div>
-                        <!-- สถานะยกเลิก / พิมพ์เอกสาร / ยกเลิกงานซ่อม -->
-                        <div v-if="track.result.status === 'ยกเลิก'" class="mt-4 bg-red-50 border-l-4 border-red-500 p-3 rounded text-sm">
-                            <i class="fas fa-ban text-red-500"></i> งานซ่อมนี้ถูกยกเลิก{{ track.result.cancel_by === 'customer' ? 'โดยคุณ' : 'โดยร้าน' }}<span v-if="track.result.cancel_date"> ({{ track.result.cancel_date }})</span>
+                        <div class="bg-gray-50 rounded-2xl p-3.5 space-y-1.5 text-sm">
+                            <p class="font-semibold text-gray-800"><i class="fas fa-mobile-screen text-blue-500 w-5"></i>{{ track.result.model }}</p>
+                            <p v-if="track.result.problem" class="text-red-500 text-xs sm:text-sm"><i class="fas fa-wrench w-5"></i>{{ track.result.problem }}</p>
+                            <p class="text-gray-500 text-xs"><i class="far fa-calendar w-5"></i>วันที่แจ้งซ่อม: {{ track.result.date }}</p>
                         </div>
-                        <div v-if="track.result.decision === 'accept' && track.result.status !== 'ยกเลิก'" class="mt-4">
-                            <button @click="printDoc('repair')" class="w-full border-2 border-blue-500 text-blue-600 p-3 rounded font-bold hover:bg-blue-50"><i class="fas fa-print"></i> พิมพ์ใบแจ้งซ่อม</button>
+
+                        <!-- แถบสถานะรับเครื่อง -->
+                        <div v-if="track.result.received_at" class="mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-800">
+                            <i class="fas fa-box-open text-emerald-600 text-base mt-0.5"></i>
+                            <div>
+                                <p class="font-bold">ร้านรับเครื่องเรียบร้อยแล้ว</p>
+                                <p class="text-emerald-700 mt-0.5">{{ track.result.received_at }} · ผู้รับ: {{ track.result.received_by || '-' }}</p>
+                            </div>
                         </div>
-                        <div v-if="track.result.status === 'เสร็จสิ้น' && itemsOf(track.result).length" class="mt-3">
-                            <button @click="printDoc('receipt')" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700"><i class="fas fa-receipt"></i> พิมพ์ใบเสร็จรับเงิน</button>
+
+                        <!-- สถานะยกเลิก -->
+                        <div v-if="track.result.status === 'ยกเลิก'" class="mt-3 bg-red-50 border border-red-200 p-3 rounded-2xl text-xs text-red-700">
+                            <i class="fas fa-ban mr-1"></i>งานซ่อมนี้ถูกยกเลิก{{ track.result.cancel_by === 'customer' ? 'โดยคุณ' : 'โดยร้าน' }}<span v-if="track.result.cancel_date"> ({{ track.result.cancel_date }})</span>
                         </div>
-                        <button v-if="isOpen(track.result)" @click="cancelCase" :disabled="track.busy" class="w-full mt-4 border-2 border-red-400 text-red-600 p-3 rounded font-bold hover:bg-red-50 disabled:opacity-40"><i class="fas fa-ban"></i> ยกเลิกงานซ่อม</button>
                     </div>
-                    </transition>
-                    <button @click="backFromTrack" class="mt-6 text-sm text-gray-500 underline">{{ user ? '← กลับหน้าหลัก' : 'กลับ' }}</button>
+
+                    <!-- การ์ดกรอกรหัสผ่านหน้าจอ (เปิดเมื่อร้านรับเครื่องแล้ว) -->
+                    <div v-if="canScreenPw(track.result)" class="bg-white rounded-3xl p-5 shadow-sm border border-blue-200">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fas fa-lock text-sm"></i></div>
+                            <div>
+                                <p class="text-sm font-bold text-gray-800">รหัสผ่านหน้าจอเครื่อง</p>
+                                <p class="text-[11px] text-gray-500">กรอกเพื่อให้ช่างทดสอบการใช้งานเครื่อง</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 mt-3">
+                            <input v-model="spw" type="text" :placeholder="track.result.screen_password ? 'บันทึกแล้ว (กรอกใหม่เพื่อเปลี่ยน)' : 'กรอกรหัสผ่านหน้าจอ'" class="flex-1 min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button @click="saveScreenPw" :disabled="!spw.trim() || track.busy" class="bg-blue-600 text-white px-5 rounded-2xl font-bold text-sm hover:bg-blue-700 disabled:opacity-40 shrink-0">บันทึก</button>
+                        </div>
+                        <p v-if="track.result.screen_password" class="text-xs text-emerald-600 font-medium mt-2"><i class="fas fa-circle-check mr-1"></i>บันทึกรหัสผ่านให้ช่างเรียบร้อยแล้ว</p>
+                    </div>
+
+                    <!-- การ์ดเสนอราคาจากร้าน -->
+                    <div v-if="track.result.offers && track.result.offers.length" class="bg-white rounded-3xl p-4 shadow-sm border border-blue-200">
+                        <button @click="track.showOffers = !track.showOffers" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white p-3.5 rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm">
+                            <span class="flex items-center gap-2">
+                                <i class="fas fa-tags"></i>
+                                <span>เสนอราคา ({{ track.result.offers.length }} ตัวเลือก)</span>
+                            </span>
+                            <span class="flex items-center gap-2">
+                                <span v-if="!track.result.decision && isOpen(track.result)" class="text-[10px] bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full font-bold">รอตัดสินใจ</span>
+                                <i :class="track.showOffers ? 'fa-chevron-up' : 'fa-chevron-down'" class="fas text-xs"></i>
+                            </span>
+                        </button>
+                        <transition name="fade">
+                        <div v-if="track.showOffers" class="mt-3 pt-1">
+                            <p class="text-[11px] text-gray-500 mb-3 px-1">ร้านเสนอเมื่อ {{ track.result.offer_date }} · เลือกอะไหล่ที่ต้องการแล้วกดยืนยันซ่อม</p>
+                            <div class="space-y-2">
+                                <label v-for="o in track.result.offers" :key="o.id" :class="track.pick === o.id ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-100' : 'border-gray-200 bg-white'" class="flex items-center gap-3 border-2 rounded-2xl p-3.5 cursor-pointer transition">
+                                    <input type="radio" :value="o.id" v-model="track.pick" :disabled="!isOpen(track.result)" class="accent-blue-600 w-4 h-4 shrink-0">
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block font-bold text-sm text-gray-800">{{ o.category }} · {{ o.type }}</span>
+                                        <span class="block text-[11px] text-gray-500 mt-0.5">{{ o.model }} · ประกัน {{ warranty(o.category, o.type) }} วัน</span>
+                                    </span>
+                                    <b class="text-blue-600 whitespace-nowrap text-base">{{ baht(o.price) }}</b>
+                                </label>
+                            </div>
+                            <div v-if="track.result.decision === 'accept'" class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl text-xs sm:text-sm mt-3">
+                                <p class="text-emerald-800 font-semibold"><i class="fas fa-check-circle text-emerald-600 mr-1"></i>คุณเลือกซ่อมแล้ว ({{ track.result.decision_date }})</p>
+                                <button v-if="isOpen(track.result)" @click="openDelivery" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-white px-3 py-1.5 rounded-full border border-blue-200"><i class="fas fa-truck-fast"></i> ดูวิธีส่งเครื่อง / แผนที่ร้าน</button>
+                            </div>
+                            <div v-else-if="track.result.decision === 'decline'" class="bg-red-50 border border-red-200 p-3 rounded-2xl text-xs sm:text-sm text-red-700 mt-3">
+                                <i class="fas fa-times-circle mr-1"></i>คุณเลือก <b>ไม่ซ่อม</b> ({{ track.result.decision_date }})
+                            </div>
+                            <div v-if="isOpen(track.result)" class="grid grid-cols-2 gap-2.5 mt-3">
+                                <button @click="decide('accept')" :disabled="!track.pick || track.busy" class="bg-blue-600 text-white py-3 rounded-2xl font-bold text-sm hover:bg-blue-700 disabled:opacity-40 shadow-sm">{{ track.result.decision === 'accept' ? 'เปลี่ยนตัวเลือก' : 'ยืนยันซ่อม' }}</button>
+                                <button @click="decide('decline')" :disabled="track.busy" class="bg-red-500 text-white py-3 rounded-2xl font-bold text-sm hover:bg-red-600 disabled:opacity-40">ไม่ซ่อม</button>
+                            </div>
+                        </div>
+                        </transition>
+                    </div>
+
+                    <!-- การ์ดแชทข้อความกับร้าน -->
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-blue-100/70">
+                        <div class="flex items-center gap-2 mb-3">
+                            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fas fa-comments text-sm"></i></div>
+                            <div>
+                                <h3 class="font-bold text-gray-800 text-sm">แชทสอบถามกับทางร้าน</h3>
+                                <p class="text-[11px] text-gray-400">ส่งข้อความถึงช่างได้โดยตรง</p>
+                            </div>
+                        </div>
+                        <chat-thread :msgs="msgsOf(track.result)" me="customer" :send="sendMsg" :room="rooms[track.result.id] || ''" height="h-60"></chat-thread>
+                    </div>
+
+                    <!-- ปุ่มเอกสารและการจัดการเคส -->
+                    <div class="space-y-2.5">
+                        <button v-if="track.result.decision === 'accept' && track.result.status !== 'ยกเลิก'" @click="printDoc('repair')" class="w-full bg-white border-2 border-blue-500 text-blue-600 py-3.5 rounded-2xl font-bold text-sm hover:bg-blue-50"><i class="fas fa-print mr-1.5"></i>พิมพ์ใบแจ้งซ่อม</button>
+                        <button v-if="track.result.status === 'เสร็จสิ้น' && itemsOf(track.result).length" @click="printDoc('receipt')" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md shadow-blue-600/20 hover:bg-blue-700"><i class="fas fa-receipt mr-1.5"></i>พิมพ์ใบเสร็จรับเงิน</button>
+                        <button v-if="isOpen(track.result)" @click="cancelCase" :disabled="track.busy" class="w-full bg-white border border-red-300 text-red-500 py-3 rounded-2xl font-semibold text-sm hover:bg-red-50 disabled:opacity-40"><i class="fas fa-ban mr-1.5"></i>ยกเลิกงานซ่อม</button>
+                    </div>
+                </div>
+                </transition>
+            </div>
+
+            <!-- ========== 6. ใบรับซ่อมหลังส่งฟอร์มสำเร็จ ========== -->
+            <div v-if="currentView === 'receipt'" class="max-w-lg mx-auto px-4 pt-5 pb-28">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-blue-100/70">
+                    <div class="text-center mb-5">
+                        <div class="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-check text-2xl"></i>
+                        </div>
+                        <h1 class="text-xl font-bold text-gray-900">ส่งเรื่องซ่อมเรียบร้อย</h1>
+                        <p class="text-sm font-bold text-blue-600 mt-1">{{ lastSubmitted.id }}</p>
+                        <p class="text-xs text-gray-400">วันที่ {{ lastSubmitted.date }}</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-2xl p-4 space-y-2 text-sm mb-4">
+                        <div class="flex justify-between"><span class="text-gray-500">ลูกค้า</span><span class="font-semibold text-gray-800">{{ lastSubmitted.name }}</span></div>
+                        <div v-if="lastSubmitted.phone" class="flex justify-between"><span class="text-gray-500">เบอร์โทร</span><span class="font-semibold text-gray-800">{{ lastSubmitted.phone }}</span></div>
+                        <div class="flex justify-between border-t border-gray-200/70 pt-2"><span class="text-gray-500">รุ่นเครื่อง</span><span class="font-semibold text-gray-800">{{ lastSubmitted.model }}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">สีตัวเครื่อง</span><span class="text-gray-800">{{ lastSubmitted.color || '-' }}</span></div>
+                        <div class="border-t border-gray-200/70 pt-2">
+                            <span class="text-xs text-gray-500 block">อาการเสีย</span>
+                            <span class="text-red-600 font-semibold">{{ lastSubmitted.problem }}</span>
+                            <p v-if="lastSubmitted.problem_desc" class="text-xs text-gray-600 mt-0.5">{{ lastSubmitted.problem_desc }}</p>
+                        </div>
+                    </div>
+                    <p v-if="lastSubmitted._saving" class="text-center text-xs text-blue-600 bg-blue-50 py-2.5 px-3 rounded-xl mb-4"><i class="fas fa-circle-notch fa-spin mr-1"></i>กำลังบันทึกเคสเข้าระบบ... กรุณาอย่าปิดหน้านี้</p>
+                    <p class="text-center text-xs text-gray-500 mb-5 leading-relaxed">รอทางร้านตรวจสอบและเสนอราคา คุณสามารถติดตามสถานะและแชทกับร้านได้ในหน้ารายละเอียดเคส</p>
+                    <div class="space-y-2.5">
+                        <button @click="openCase(lastSubmitted)" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md shadow-blue-600/20 hover:bg-blue-700">ดูรายละเอียดและติดตามสถานะ</button>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button @click="toHome" class="bg-gray-100 text-gray-700 py-3 rounded-2xl font-semibold text-sm hover:bg-gray-200"><i class="fas fa-home mr-1"></i>หน้าหลัก</button>
+                            <button @click="newCase" class="border border-blue-300 text-blue-600 py-3 rounded-2xl font-semibold text-sm hover:bg-blue-50"><i class="fas fa-plus mr-1"></i>แจ้งซ่อมเพิ่ม</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- ใบรับซ่อม -->
-            <div v-if="currentView === 'receipt'" class="max-w-2xl mx-auto py-5 sm:py-10 px-3 sm:px-4">
-                <div class="bg-white p-5 sm:p-8 rounded-lg shadow-lg border">
-                    <div class="text-center mb-6">
-                        <h1 class="text-2xl sm:text-3xl font-bold mb-2">ใบรับซ่อมเครื่อง</h1>
-                        <p class="text-gray-500">รหัสเคส: {{ lastSubmitted.id }}</p>
-                        <p class="text-gray-500">วันที่: {{ lastSubmitted.date }}</p>
-                    </div>
-                    <div class="mb-6 border-t border-b py-4 text-sm sm:text-base">
-                        <h3 class="font-bold mb-2">ข้อมูลลูกค้า:</h3>
-                        <p>ชื่อ: {{ lastSubmitted.name }} <span v-if="lastSubmitted.nickname">({{ lastSubmitted.nickname }})</span></p>
-                        <p v-if="lastSubmitted.phone">เบอร์โทร: {{ lastSubmitted.phone }}</p>
-                        <p v-if="lastSubmitted.email">Email: {{ lastSubmitted.email }}</p>
-                    </div>
-                    <div class="mb-6 text-sm sm:text-base">
-                        <h3 class="font-bold mb-2">ข้อมูลอุปกรณ์:</h3>
-                        <p>รุ่น: {{ lastSubmitted.model }} | สี: {{ lastSubmitted.color || '-' }}</p>
-                        <p class="text-red-600 font-semibold mt-2">อาการเสีย: {{ lastSubmitted.problem }}</p>
-                        <p v-if="lastSubmitted.problem_desc" class="text-sm text-gray-600">เพิ่มเติม: {{ lastSubmitted.problem_desc }}</p>
-                    </div>
-                    <p v-if="lastSubmitted._saving" class="text-center text-sm text-blue-600 mt-4 no-print"><i class="fas fa-circle-notch fa-spin"></i> กำลังบันทึกเคสเข้าระบบ... กรุณาอย่าปิดหน้านี้</p>
-                    <p class="text-center text-xs sm:text-sm text-gray-600 mt-6 sm:mt-8 no-print"><i class="fas fa-circle-info text-blue-500"></i> เมื่อร้านเสนอราคาและคุณกดยืนยันซ่อมแล้ว พิมพ์ <b>ใบแจ้งซ่อม</b> ได้ที่หน้า "รายละเอียดเคส" · เมื่อซ่อมเสร็จสิ้นพิมพ์ <b>ใบเสร็จรับเงิน</b> ได้ที่หน้าเดิม</p>
-                    <div class="text-center mt-6 no-print flex gap-2 justify-center flex-wrap">
-                        <button @click="openCase(lastSubmitted)" class="flex-1 sm:flex-none bg-blue-600 text-white px-5 py-2.5 rounded hover:bg-blue-700 text-sm sm:text-base">ตรวจสอบสถานะ</button>
-                        <button @click="toHome" class="flex-1 sm:flex-none bg-gray-500 text-white px-5 py-2.5 rounded hover:bg-gray-600 text-sm sm:text-base"><i class="fas fa-home"></i> กลับหน้าหลัก</button>
-                        <button @click="newCase" class="w-full sm:w-auto border border-blue-500 text-blue-600 px-5 py-2.5 rounded hover:bg-blue-50 text-sm sm:text-base"><i class="fas fa-plus"></i> เพิ่มเคสอีก</button>
-                    </div>
-                </div>
-            </div>
             </div>
             </transition>
+            </main>
+
+            <!-- แถบเมนูด้านล่างสไตล์โมบายแอป (Bottom Navigation Bar) -->
+            <nav v-if="user && currentView !== 'login' && currentView !== 'register'" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-blue-100 pb-safe shadow-[0_-4px_20px_rgba(31,111,229,0.06)]">
+                <div class="max-w-lg mx-auto grid grid-cols-3 items-center h-16 px-2">
+                    <button @click="toHome" :class="currentView === 'home' ? 'text-blue-600' : 'text-gray-400'" class="flex flex-col items-center justify-center gap-0.5 py-1">
+                        <i class="fas fa-house text-lg"></i>
+                        <span class="text-[11px] font-semibold">หน้าหลัก</span>
+                    </button>
+                    <div class="flex justify-center">
+                        <button @click="newCase" :class="currentView === 'form' ? 'bg-blue-700 ring-4 ring-blue-100' : 'bg-blue-600'" class="-mt-6 w-14 h-14 rounded-full text-white shadow-lg shadow-blue-600/35 flex items-center justify-center hover:bg-blue-700" aria-label="แจ้งซ่อมใหม่">
+                            <i class="fas fa-plus text-xl"></i>
+                        </button>
+                    </div>
+                    <button @click="profileSheet = true" :class="profileSheet ? 'text-blue-600' : 'text-gray-400'" class="flex flex-col items-center justify-center gap-0.5 py-1">
+                        <i class="fas fa-user-circle text-lg"></i>
+                        <span class="text-[11px] font-semibold">บัญชี</span>
+                    </button>
+                </div>
+            </nav>
         </div>
 
         <!-- เอกสารพิมพ์: ใบแจ้งซ่อม / ใบเสร็จรับเงิน (ซ่อนบนหน้าจอ แสดงเฉพาะตอนสั่งพิมพ์) -->
@@ -414,7 +691,7 @@
         </div>
 
         <!-- เลขเวอร์ชัน (มุมล่างซ้าย) -->
-        <div class="fixed bottom-2 left-3 z-30 text-xs text-gray-400 select-none pointer-events-none no-print">Version {{ version }}</div>
+        <div class="fixed bottom-2 left-3 z-30 text-xs text-gray-400 select-none pointer-events-none no-print hidden sm:block">Version {{ version }}</div>
 
     </div>
     <script>
@@ -427,7 +704,7 @@ document.addEventListener('touchmove', e => { if (e.touches && e.touches.length 
 // วาง Web App URL ของ Google Apps Script ที่นี่ (ปล่อยว่าง = โหมดทดสอบ ใช้ localStorage ในเบราว์เซอร์เดียวกัน)
 const API_URL = 'https://script.google.com/macros/s/AKfycby2tFlUq7jzuik9cWMtQ5MF8RCSn7Y55Z3y61zo5yj1OUKuH0lE13nuijMskBOeTror/exec';
 const KEY = 'repair_cases', USERS_KEY = 'repair_users', SESSION_KEY = 'repair_session';
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.2.0';
 // สถานะการซ่อม -> สีป้าย / สีขอบการ์ด
 const STATUSES = [
     { key: 'รอรับงานซ่อม', badge: 'bg-yellow-100 text-yellow-700', border: 'border-yellow-400' },
@@ -720,18 +997,18 @@ const ChatThread = {
     },
     template: `
         <div>
-            <div ref="box" :class="height" class="overflow-y-auto bg-gray-50 border rounded p-3 space-y-2">
-                <p v-if="!shown.length" class="text-center text-sm text-gray-400 py-6">ยังไม่มีข้อความ พิมพ์ข้อความเพื่อเริ่มสนทนาได้เลย</p>
+            <div ref="box" :class="height" class="overflow-y-auto bg-gray-50 border border-gray-200/80 rounded-2xl p-3 space-y-2.5">
+                <p v-if="!shown.length" class="text-center text-xs text-gray-400 py-8">ยังไม่มีข้อความ พิมพ์ข้อความเพื่อเริ่มสนทนาได้เลย</p>
                 <div v-for="(m, i) in shown" :key="m.id || i" :class="m.from === me ? 'items-end' : 'items-start'" class="flex flex-col">
-                    <span class="text-[11px] text-gray-400 mb-0.5">{{ who(m) }} · {{ fmt(m.at) }}</span>
-                    <div :class="m.from === me ? 'bg-blue-600 text-white' : 'bg-white border text-gray-800'" :style="m.state === 'sending' ? 'opacity:.6' : ''" class="px-3 py-2 rounded-2xl max-w-[85%] whitespace-pre-line break-words text-sm">{{ m.text }}</div>
-                    <span v-if="m.state === 'sending'" class="text-[11px] text-gray-400 mt-0.5"><i class="fas fa-circle-notch fa-spin"></i> กำลังส่ง...</span>
-                    <span v-else-if="m.state === 'failed'" class="text-[11px] text-red-500 mt-0.5">ส่งไม่สำเร็จ · <button type="button" class="underline" @click="retry(m)">ส่งใหม่</button> · <button type="button" class="underline" @click="discard(m)">ลบ</button></span>
+                    <span class="text-[10px] text-gray-400 mb-0.5 px-1">{{ who(m) }} · {{ fmt(m.at) }}</span>
+                    <div :class="m.from === me ? 'bg-blue-600 text-white rounded-br-md' : 'bg-white border border-gray-200/80 text-gray-800 rounded-bl-md'" :style="m.state === 'sending' ? 'opacity:.6' : ''" class="px-3.5 py-2 rounded-2xl max-w-[85%] whitespace-pre-line break-words text-sm shadow-sm">{{ m.text }}</div>
+                    <span v-if="m.state === 'sending'" class="text-[10px] text-gray-400 mt-0.5 px-1"><i class="fas fa-circle-notch fa-spin"></i> กำลังส่ง...</span>
+                    <span v-else-if="m.state === 'failed'" class="text-[10px] text-red-500 mt-0.5 px-1">ส่งไม่สำเร็จ · <button type="button" class="underline" @click="retry(m)">ส่งใหม่</button> · <button type="button" class="underline" @click="discard(m)">ลบ</button></span>
                 </div>
             </div>
-            <div class="flex gap-2 mt-2">
-                <textarea v-model="text" @keydown.enter="onEnter" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความ..." class="flex-1 min-w-0 p-2 border rounded text-sm resize-none"></textarea>
-                <button @click="submit" :disabled="!text.trim()" class="bg-blue-600 text-white px-4 rounded hover:bg-blue-700 disabled:opacity-40 shrink-0" title="ส่งข้อความ"><i class="fas fa-paper-plane"></i></button>
+            <div class="flex items-end gap-2 mt-2.5">
+                <textarea v-model="text" @keydown.enter="onEnter" rows="1" maxlength="1000" placeholder="พิมพ์ข้อความ..." class="flex-1 min-w-0 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl text-sm resize-none focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                <button @click="submit" :disabled="!text.trim()" class="w-11 h-11 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:opacity-40 shrink-0 flex items-center justify-center shadow-sm" title="ส่งข้อความ"><i class="fas fa-paper-plane text-sm"></i></button>
             </div>
         </div>`
 };
@@ -741,7 +1018,7 @@ createApp({
     data() {
         return {
             role: 'customer', currentView: 'login', version: APP_VERSION,
-            user: null, timer: null,
+            user: null, timer: null, profileSheet: false,
             lf: { username: '', password: '' }, rf: { name: '', phone: '', email: '', username: '', password: '', confirm: '' }, spw: '', problemOptions: ['หน้าจอเสีย', 'แบตเสียหาย', 'กล้องหลังและกระจกครอบเลนส์', 'ระบบสแกนใบหน้า', 'กระจกฝาหลัง', 'เมนบอร์ดช็อต', 'เครื่องเปิดไม่ติด', 'อื่นๆ'],
             authError: '', authBusy: false,
             mine: [], mineFilter: '',
@@ -867,6 +1144,7 @@ createApp({
             this.authBusy = false;
         },
         logout() {
+            this.profileSheet = false;
             this.timerGen = (this.timerGen || 0) + 1; clearTimeout(this.timer); this.timer = null; this.user = null; this.mine = [];
             try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
             this.track = { id:'', phone:'', result:null, error:'', pick:'', busy:false, showOffers:false, fromHome:false };
