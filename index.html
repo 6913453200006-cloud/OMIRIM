@@ -84,7 +84,7 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= FRONTEND (CUSTOMER - MOBILE APP UI v3.1.0 + LINE) ================= -->
+<!-- ================= FRONTEND (CUSTOMER - MOBILE APP UI v3.1.0 + LINE + UNIFIED LOGIN) ================= -->
         <div v-if="role === 'customer'" class="no-print min-h-screen flex flex-col">
 
             <!-- แถบหัวแอปด้านบนแบบ Sticky -->
@@ -206,9 +206,10 @@
             <transition name="page" mode="out-in" appear>
             <div :key="currentView">
 
-            <!-- ========== 1. เข้าสู่ระบบ (สไตล์แอปมือถือ) ========== -->
+            <!-- ========== 1. เข้าสู่ระบบ (หน้าล็อกอินรวม หน้าบ้าน + หลังบ้าน) ========== -->
             <div v-if="currentView === 'login'" class="min-h-screen flex flex-col justify-center px-5 py-8 bg-gradient-to-b from-blue-600 via-blue-500 to-blue-100/40 sm:bg-none">
                 <div class="w-full max-w-sm mx-auto">
+                    <!-- โลโก้ด้านบน -->
                     <div class="text-center mb-6">
                         <div class="w-16 h-16 rounded-3xl bg-white text-blue-600 shadow-lg shadow-blue-900/15 flex items-center justify-center mx-auto mb-3">
                             <i class="fas fa-mobile-screen-button text-3xl"></i>
@@ -217,6 +218,7 @@
                         <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">ระบบประเมินอาการและส่งซ่อมโทรศัพท์มือถือ</p>
                     </div>
 
+                    <!-- การ์ดฟอร์มล็อกอิน -->
                     <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
                         <h2 class="text-lg font-bold text-gray-800 mb-5 text-center">เข้าสู่ระบบใช้งาน</h2>
                         <div class="space-y-3.5 mb-5">
@@ -718,7 +720,13 @@ document.addEventListener('touchmove', e => { if (e.touches && e.touches.length 
 const FIREBASE_URL = 'https://omirim-d4467-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LIFF_ID = '201295784-GIKCBqRU';
 const SESSION_KEY = 'repair_session';
+const ADMIN_SESSION_KEY = 'omirim_admin_session';
 const APP_VERSION = '3.1.0';
+
+// บัญชีผู้ดูแลระบบ (ล็อกอินหน้าเดียวแล้วแยกเข้าหน้าหลังบ้านอัตโนมัติ)
+const STAFF = [
+    { username: 'Admin', password: '112233', name: 'Admin' }
+];
 
 const STATUSES = [
     { key: 'รอรับงานซ่อม', badge: 'bg-yellow-100 text-yellow-700', border: 'border-yellow-400' },
@@ -1135,9 +1143,24 @@ createApp({
         },
         async login() {
             if (this.authBusy) return;
-            if (!this.lf.username || !this.lf.password) { this.authError = 'กรุณากรอก Username และ Password'; return; }
+            const uname = String(this.lf.username || '').trim();
+            const pw = String(this.lf.password || '');
+            if (!uname || !pw) { this.authError = 'กรุณากรอก Username และ Password'; return; }
+
+            // ตรวจสอบว่าเป็นบัญชี Admin หรือไม่ -> หากใช่ให้ส่งเข้าสู่หน้าหลังบ้าน (Admin.html)
+            const staff = STAFF.find(s => s.username.toLowerCase() === uname.toLowerCase() && s.password === pw);
+            if (staff) {
+                this.authError = '';
+                try {
+                    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ username: staff.username, name: staff.name, pass: staff.password }));
+                } catch (e) {}
+                window.location.href = 'Admin.html';
+                return;
+            }
+
+            // หากเป็นผู้ใช้งานทั่วไป -> ตรวจสอบและเข้าสู่หน้าบ้าน
             this.authBusy = true;
-            try { await this.enter(await Store.login(this.lf.username, this.lf.password)); }
+            try { await this.enter(await Store.login(uname, pw)); }
             catch (e) { this.authError = 'Username หรือ Password ไม่ถูกต้อง'; }
             this.authBusy = false;
         },
@@ -1145,6 +1168,7 @@ createApp({
             if (this.authBusy) return;
             const r = this.rf;
             if (!r.username || !r.phone || !r.password) { this.authError = 'กรุณากรอก Username เบอร์โทรศัพท์ และ Password ให้ครบ'; return; }
+            if (STAFF.some(s => s.username.toLowerCase() === r.username.trim().toLowerCase())) { this.authError = 'Username นี้ถูกสงวนไว้สำหรับผู้ดูแลระบบ กรุณาใช้ชื่ออื่น'; return; }
             if (r.username.length < 3) { this.authError = 'Username ต้องมีอย่างน้อย 3 ตัวอักษร'; return; }
             if (phoneDigits(r.phone).length < 9) { this.authError = 'กรุณากรอกเบอร์โทรศัพท์มือถือให้ถูกต้อง'; return; }
             if (r.password.length < 6) { this.authError = 'Password ต้องมีอย่างน้อย 6 ตัวอักษร'; return; }
