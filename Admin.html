@@ -89,22 +89,22 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= BACKEND (ADMIN - MOBILE APP UI v3.1.0 + LINE NOTIFY) ================= -->
+<!-- ================= BACKEND (ADMIN - MOBILE APP UI v3.1.0 + LINE NOTIFY + UNIFIED LOGIN) ================= -->
         <div v-if="role === 'admin'" class="min-h-screen flex relative">
 
-            <!-- Admin Login (สไตล์โมบายแอป) -->
+            <!-- Unified Login Fallback (กรณีเปิด Admin.html โดยตรง) -->
             <transition name="view" appear>
             <div v-if="currentView === 'admin-login'" class="flex-1 flex flex-col items-center justify-center min-h-screen px-5 py-8 bg-gradient-to-b from-blue-600 via-blue-500 to-blue-100/40 sm:bg-none">
                 <div class="w-full max-w-sm mx-auto">
                     <div class="text-center mb-6">
                         <div class="w-16 h-16 rounded-3xl bg-white text-blue-600 shadow-lg shadow-blue-900/15 flex items-center justify-center mx-auto mb-3">
-                            <i class="fas fa-user-shield text-3xl"></i>
+                            <i class="fas fa-mobile-screen-button text-3xl"></i>
                         </div>
                         <div class="text-3xl font-bold tracking-[0.3em] text-white sm:text-blue-600">OMIRIM</div>
-                        <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">ระบบหลังบ้านจัดการงานซ่อมและคลังอะไหล่</p>
+                        <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">ระบบประเมินอาการและส่งซ่อมโทรศัพท์มือถือ</p>
                     </div>
                     <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
-                        <h2 class="text-lg font-bold mb-5 text-gray-800 text-center">เข้าสู่ระบบหลังบ้าน (Admin)</h2>
+                        <h2 class="text-lg font-bold mb-5 text-gray-800 text-center">เข้าสู่ระบบใช้งาน</h2>
                         <div class="space-y-3.5 mb-5">
                             <div class="relative">
                                 <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
@@ -115,10 +115,13 @@
                                 <input v-model="adminPass" @keyup.enter="adminLogin" type="password" placeholder="Password" autocomplete="current-password" class="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                             </div>
                         </div>
-                        <button @click="adminLogin" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-700">เข้าสู่ระบบหลังบ้าน</button>
+                        <button @click="adminLogin" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-700">เข้าสู่ระบบ</button>
                         <p class="text-red-500 mt-3 text-xs text-center bg-red-50 py-2 px-3 rounded-xl" v-if="loginError">{{ loginError }}</p>
+                        <div class="text-center mt-4 pt-3 border-t border-gray-100">
+                            <a href="index.html" class="text-xs text-blue-600 font-semibold hover:underline">← กลับไปหน้าหลัก / สมัครสมาชิก</a>
+                        </div>
                     </div>
-                    <p class="text-center text-[11px] text-gray-500 mt-6">OMIRIM Admin App · Version {{ version }}</p>
+                    <p class="text-center text-[11px] text-gray-500 mt-6">OMIRIM App · Version {{ version }}</p>
                 </div>
             </div>
             </transition>
@@ -934,6 +937,8 @@ document.addEventListener('touchmove', e => { if (e.touches && e.touches.length 
 
 // ================= Firebase Realtime Database (Singapore) =================
 const FIREBASE_URL = 'https://omirim-d4467-default-rtdb.asia-southeast1.firebasedatabase.app';
+const ADMIN_SESSION_KEY = 'omirim_admin_session';
+const CUSTOMER_SESSION_KEY = 'repair_session';
 const APP_VERSION = '3.1.0';
 
 const toArr = v => Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
@@ -1028,6 +1033,13 @@ const FB = {
         return () => es.close();
     }
 };
+
+async function hashPw(user, pw) {
+    try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('repair|' + user.toLowerCase() + '|' + pw));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return 'plain:' + pw; }
+}
 
 const thread = c => {
     let m = c && c.messages;
@@ -1216,6 +1228,25 @@ createApp({
         adminTab(t) { if (t === 'process') this.ensureProcessPhotos(); },
         'processCases.length'() { if (this.adminTab === 'process') this.ensureProcessPhotos(); }
     },
+    async mounted() {
+        // ตรวจสอบว่าล็อกอินมาจากหน้าแรก (index.html) หรือยัง
+        try {
+            const s = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null');
+            if (s && s.username) {
+                const staff = STAFF.find(x => x.username.toLowerCase() === String(s.username).toLowerCase() && x.password === s.pass);
+                if (staff) {
+                    this.adminUser = staff.username;
+                    this.adminPass = staff.password;
+                    this.staffName = staff.name;
+                    this.currentView = 'admin-layout';
+                    this.adminTab = 'dashboard';
+                    this.invReady = false;
+                    try { this.inv = await Store.invLoad(); this.invReady = true; } catch (e) { console.error(e); }
+                    this.startLive();
+                }
+            }
+        } catch (e) {}
+    },
     beforeUnmount() { this.stopLive(); },
     methods: {
         async sendLineNotify(c, text) {
@@ -1279,16 +1310,45 @@ createApp({
             } catch (e) { this.syncError = true; }
         },
         async adminLogin() {
-            const staff = STAFF.find(s => s.username === this.adminUser && s.password === this.adminPass);
+            const uname = String(this.adminUser || '').trim();
+            const pw = String(this.adminPass || '');
+            if (!uname || !pw) { this.loginError = 'กรุณากรอก Username และ Password'; return; }
+
+            // 1. ตรวจสอบว่าเป็นบัญชี Admin หรือไม่
+            const staff = STAFF.find(s => s.username.toLowerCase() === uname.toLowerCase() && s.password === pw);
             if (staff) {
                 this.staffName = staff.name;
                 this.currentView = 'admin-layout'; this.adminTab = 'dashboard'; this.loginError = ''; this.mobileMenu = false;
+                try {
+                    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ username: staff.username, name: staff.name, pass: staff.password }));
+                } catch (e) {}
                 this.invReady = false;
                 try { this.inv = await Store.invLoad(); this.invReady = true; } catch (e) { console.error(e); }
                 this.startLive();
-            } else { this.loginError = 'Username หรือ Password ไม่ถูกต้อง!'; }
+                return;
+            }
+
+            // 2. หากเป็นบัญชีลูกค้าทั่วไป ให้ส่งไปหน้าบ้าน (index.html) อัตโนมัติ
+            try {
+                const key = uname.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
+                const u = await FB.get('users/' + key);
+                const hash = await hashPw(uname, pw);
+                if (u && u.hash === hash) {
+                    const rec = { username: u.username, name: u.name || u.username, phone: u.phone || '', email: u.email || '', line_user_id: u.line_user_id || '' };
+                    try { sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(rec)); } catch (e) {}
+                    window.location.href = 'index.html';
+                    return;
+                }
+            } catch (e) {}
+
+            this.loginError = 'Username หรือ Password ไม่ถูกต้อง!';
         },
-        logout() { this.stopLive(); this.currentView = 'admin-login'; this.adminPass = ''; this.chatId = ''; this.mobileMenu = false; this.profileSheet = false; },
+        logout() {
+            this.stopLive();
+            try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+            this.currentView = 'admin-login'; this.adminPass = ''; this.chatId = ''; this.mobileMenu = false; this.profileSheet = false;
+            window.location.href = 'index.html';
+        },
         async setStatus(c, status) { c.status = status; await Store.setStatus(c.id, status); },
         async changeCaseStatus(c, status) {
             await this.setStatus(c, status);
