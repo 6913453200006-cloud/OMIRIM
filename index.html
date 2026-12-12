@@ -78,7 +78,6 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= FRONTEND (CUSTOMER - MOBILE APP UI v3.2.0 + LINE) ================= -->
         <div v-if="role === 'customer'" class="no-print min-h-screen flex flex-col">
 
             <!-- แถบหัวแอปด้านบน -->
@@ -102,15 +101,15 @@
                         </h1>
                     </div>
 
-                    <button v-if="user" @click="profileSheet = true" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 transition">
+                    <button v-if="user" @click="profileSheet = true" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 transition">
                         <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center uppercase">{{ (user.name || user.username || 'U').slice(0, 1) }}</span>
-                        <span class="text-xs font-semibold max-w-[85px] truncate">{{ user.name || user.username }}</span>
-                        <i v-if="lineUserId" class="fab fa-line text-[#06C755] text-sm" title="เชื่อมต่อ LINE แล้ว"></i>
+                        <span class="text-xs font-semibold max-w-[90px] truncate">{{ user.name || user.username }}</span>
+                        <i v-if="lineUserId" class="fab fa-line text-[#06C755] text-sm" title="ผูกบัญชี LINE แล้ว"></i>
                     </button>
                 </div>
             </header>
 
-            <!-- Bottom Sheet: โปรไฟล์บัญชีผู้ใช้ & เชื่อมต่อ LINE & ออกจากระบบ -->
+            <!-- Bottom Sheet: โปรไฟล์บัญชีผู้ใช้ & จัดการการผูกบัญชี LINE -->
             <transition name="sheet">
             <div v-if="profileSheet && user" @click.self="profileSheet = false" class="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
                 <div class="sheet-panel bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">
@@ -126,10 +125,22 @@
                         </div>
                     </div>
                     <div class="py-3 space-y-2.5">
-                        <div class="flex items-center justify-between text-xs text-gray-500 px-2 py-1">
-                            <span>แจ้งเตือนผ่าน LINE</span>
-                            <span v-if="lineUserId" class="font-semibold text-emerald-600"><i class="fab fa-line mr-1"></i>เชื่อมต่อแล้ว{{ lineName ? ' (' + lineName + ')' : '' }}</span>
-                            <button v-else @click="connectLine" class="bg-[#06C755] text-white text-xs font-bold px-3 py-1 rounded-full"><i class="fab fa-line mr-1"></i>เชื่อมต่อ LINE</button>
+                        <div class="bg-gray-50 rounded-2xl p-3 space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-gray-600 font-medium"><i class="fab fa-line text-[#06C755] text-base mr-1 align-middle"></i>สถานะผูกบัญชี LINE</span>
+                                <span v-if="lineUserId" class="font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">ผูกบัญชีแล้ว</span>
+                                <button v-else @click="connectLine" class="bg-[#06C755] text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">ผูกบัญชี LINE</button>
+                            </div>
+                            <p v-if="lineUserId" class="text-[11px] text-gray-500">
+                                เชื่อมต่อกับ LINE: <b>{{ lineName || user.line_display_name || 'บัญชี LINE ของคุณ' }}</b><br>
+                                <span class="text-emerald-700">✓ เข้าสู่ระบบอัตโนมัติและรับแจ้งเตือนสถานะทุกครั้ง</span>
+                            </p>
+                            <p v-else class="text-[11px] text-gray-500">
+                                กดปุ่มด้านบนหรือเปิดผ่าน LINE OA <b>@omirim</b> เพื่อรับแจ้งเตือนสถานะซ่อมอัตโนมัติ
+                            </p>
+                            <button v-if="lineUserId" @click="unlinkLine" class="w-full py-1.5 rounded-xl border border-gray-200 bg-white text-gray-500 hover:text-red-600 text-[11px] font-medium">
+                                <i class="fas fa-unlink mr-1"></i>ยกเลิกการผูกบัญชีกับ LINE นี้
+                            </button>
                         </div>
                         <div class="flex items-center justify-between text-xs text-gray-500 px-2 py-1">
                             <span>จำนวนเคสทั้งหมด</span>
@@ -196,11 +207,10 @@
             </div>
             </transition>
 
-            <!-- Modal แสดงใบเสร็จรับเงิน / ใบแจ้งซ่อม พร้อมบันทึกเป็นรูปภาพ & พิมพ์ PDF -->
+            <!-- Modal แสดงใบเสร็จรับเงิน / ใบแจ้งซ่อม พร้อมบันทึกรูปภาพ & พิมพ์ PDF -->
             <transition name="sheet">
             <div v-if="docModal.show && docModal.c" @click.self="closeDocModal" class="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
                 <div class="sheet-panel bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
-                    <!-- หัว Modal -->
                     <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 shrink-0">
                         <div class="flex items-center gap-2">
                             <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
@@ -216,9 +226,7 @@
                         </button>
                     </div>
 
-                    <!-- เนื้อหาใบเสร็จ (แสดงทั้งแบบการ์ดอ่านง่าย และรูปภาพพร้อมบันทึกลงมือถือ) -->
                     <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 bg-gray-50">
-                        <!-- เอกสารใบเสร็จฉบับสมบูรณ์ -->
                         <div class="bg-white border border-gray-300 rounded-2xl p-4 sm:p-5 shadow-sm text-gray-900 text-xs sm:text-sm">
                             <div class="text-center border-b-2 border-gray-900 pb-3 mb-3">
                                 <div class="text-xl font-bold tracking-[0.28em]">OMIRIM</div>
@@ -240,7 +248,6 @@
                                 <div v-if="docModal.c.received_at" class="col-span-2 text-[11px] text-gray-500">รับเครื่องเมื่อ: {{ docModal.c.received_at }} · ผู้รับ: {{ docModal.c.received_by || '-' }}</div>
                             </div>
 
-                            <!-- ตารางรายการซ่อม -->
                             <div class="border border-gray-300 rounded-xl overflow-hidden mb-3">
                                 <table class="w-full text-xs">
                                     <thead class="bg-gray-100 border-b border-gray-300">
@@ -280,14 +287,12 @@
                             </p>
                         </div>
 
-                        <!-- รูปภาพใบเสร็จที่สร้างจาก Canvas (สำหรับแตะค้างบันทึกบน iPhone/LINE ได้ 100%) -->
                         <div v-if="docModal.imageUrl" class="bg-white border border-blue-200 rounded-2xl p-3 text-center">
                             <p class="text-[11px] text-blue-700 font-semibold mb-2"><i class="fas fa-image mr-1"></i>ไฟล์รูปใบเสร็จพร้อมบันทึก (แตะค้างที่รูปเพื่อบันทึกลงอัลบั้มได้ทันที)</p>
                             <img :src="docModal.imageUrl" alt="ใบเสร็จรับเงิน OMIRIM" class="w-full rounded-xl border border-gray-200 shadow-sm">
                         </div>
                     </div>
 
-                    <!-- ปุ่มจัดการด้านล่าง Modal -->
                     <div class="p-4 bg-white border-t border-gray-100 pb-safe space-y-2 shrink-0">
                         <div class="grid grid-cols-2 gap-2.5">
                             <button @click="saveReceiptImage" class="bg-blue-600 text-white py-3 rounded-2xl font-bold text-xs sm:text-sm hover:bg-blue-700 flex items-center justify-center gap-1.5 shadow-sm">
@@ -321,7 +326,21 @@
                         <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">ระบบประเมินอาการและส่งซ่อมโทรศัพท์มือถือ</p>
                     </div>
 
-                    <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
+                    <div v-if="liffChecking" class="bg-white p-8 rounded-3xl shadow-xl shadow-blue-900/10 border border-white text-center space-y-3">
+                        <i class="fas fa-circle-notch fa-spin text-3xl text-blue-600"></i>
+                        <p class="text-sm font-bold text-gray-800">กำลังตรวจสอบบัญชี LINE...</p>
+                        <p class="text-xs text-gray-400">โปรดรอสักครู่ ระบบกำลังเชื่อมต่อกับ LINE ของคุณ</p>
+                    </div>
+
+                    <div v-else class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
+                        <div v-if="lineUserId" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-4 flex items-center gap-2.5 text-xs text-emerald-900">
+                            <i class="fab fa-line text-[#06C755] text-2xl shrink-0"></i>
+                            <div class="leading-snug">
+                                <p class="font-bold">เชื่อมต่อ LINE: {{ lineName || 'พร้อมผูกบัญชี' }}</p>
+                                <p class="text-[11px] text-emerald-700">ล็อกอินหรือสมัครสมาชิก 1 ครั้งเพื่อผูกบัญชีรับแจ้งเตือนอัตโนมัติ</p>
+                            </div>
+                        </div>
+
                         <h2 class="text-lg font-bold text-gray-800 mb-5 text-center">เข้าสู่ระบบใช้งาน</h2>
                         <div class="space-y-3.5 mb-5">
                             <div class="relative">
@@ -334,7 +353,7 @@
                             </div>
                         </div>
                         <button @click="login" :disabled="authBusy" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold shadow-lg shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-50">
-                            <i v-if="authBusy" class="fas fa-circle-notch fa-spin mr-1.5"></i>เข้าสู่ระบบ
+                            <i v-if="authBusy" class="fas fa-circle-notch fa-spin mr-1.5"></i>{{ lineUserId ? 'เข้าสู่ระบบและผูกบัญชี LINE' : 'เข้าสู่ระบบ' }}
                         </button>
                         <p v-if="authError" class="text-red-500 text-xs text-center mt-3 bg-red-50 py-2 px-3 rounded-xl">{{ authError }}</p>
                         <div class="flex justify-between items-center text-xs sm:text-sm text-gray-500 mt-5 pt-4 border-t border-gray-100">
@@ -354,6 +373,10 @@
                         <p class="text-xs text-blue-100 sm:text-gray-500 mt-1">สร้างบัญชีเพื่อติดตามสถานะงานซ่อมของคุณ</p>
                     </div>
                     <div class="bg-white p-6 rounded-3xl shadow-xl shadow-blue-900/10 border border-white">
+                        <div v-if="lineUserId" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 mb-4 flex items-center gap-2 text-xs text-emerald-900">
+                            <i class="fab fa-line text-[#06C755] text-xl shrink-0"></i>
+                            <span>จะผูกบัญชีนี้กับ LINE <b>{{ lineName }}</b> อัตโนมัติ</span>
+                        </div>
                         <h2 class="text-lg font-bold text-gray-800 mb-5 text-center">สมัครสมาชิก</h2>
                         <div class="space-y-3 mb-5">
                             <div class="relative">
@@ -382,10 +405,9 @@
                 </div>
             </div>
 
-            <!-- ========== 3. หน้าหลัก (Home - Mobile App Feed) ========== -->
+            <!-- ========== 3. หน้าหลัก (Home) ========== -->
             <div v-if="currentView === 'home' && user" class="max-w-lg mx-auto px-4 pt-4 pb-28">
 
-                <!-- การ์ดต้อนรับ & ปุ่มลัดแจ้งซ่อม -->
                 <div class="bg-gradient-to-br from-blue-600 via-blue-600 to-blue-500 text-white rounded-3xl p-5 shadow-lg shadow-blue-600/20 mb-4 relative overflow-hidden">
                     <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
                     <div class="absolute -right-2 -bottom-8 w-20 h-20 rounded-full bg-white/10 pointer-events-none"></div>
@@ -401,21 +423,20 @@
                     </div>
                 </div>
 
-                <!-- แถบชวนเชื่อมต่อ LINE แจ้งเตือน (ซ่อนอัตโนมัติเมื่อเชื่อมต่อแล้ว) -->
+                <!-- แถบชวนเชื่อมต่อ LINE (ซ่อนอัตโนมัติเมื่อเชื่อมต่อแล้ว) -->
                 <div v-if="!lineUserId" class="bg-white border border-emerald-200 p-3.5 rounded-2xl mb-4 flex items-center justify-between gap-3 shadow-sm">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-[#06C755]/15 text-[#06C755] flex items-center justify-center shrink-0">
                             <i class="fab fa-line text-xl"></i>
                         </div>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-gray-800">รับแจ้งเตือนสถานะซ่อมผ่าน LINE</p>
-                            <p class="text-[11px] text-gray-500 truncate">แจ้งเตือนทันทีเมื่อเสนอราคาหรือซ่อมเสร็จ</p>
+                            <p class="text-xs font-bold text-gray-800">ผูกบัญชีรับแจ้งเตือนผ่าน LINE</p>
+                            <p class="text-[11px] text-gray-500 truncate">แจ้งเตือนทันทีทุกครั้งที่เปลี่ยนสถานะซ่อม</p>
                         </div>
                     </div>
                     <button @click="connectLine" class="bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">เชื่อมต่อ</button>
                 </div>
 
-                <!-- แจ้งเตือนเมื่อมีข้อเสนอราคารอตัดสินใจ -->
                 <transition name="fade">
                 <div v-if="pendingCount" class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl mb-4 flex items-center gap-3 text-xs sm:text-sm text-amber-900 shadow-sm">
                     <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-600 flex items-center justify-center shrink-0">
@@ -429,17 +450,17 @@
 
                 <!-- แถบตัวกรองสถานะ -->
                 <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-3 -mx-4 px-4">
-                    <button @click="selectStatusFilter('')" :class="mineFilter === '' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                    <button @click="mineFilter = ''" :class="mineFilter === '' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
                         <span>ทั้งหมด</span>
                         <span :class="mineFilter === '' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'" class="px-1.5 py-0.5 rounded-full text-[10px]">{{ mine.length }}</span>
                     </button>
-                    <button v-for="s in statusSummary" :key="s.key" @click="selectStatusFilter(s.key)" :class="mineFilter === s.key ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                    <button v-for="s in statusSummary" :key="s.key" @click="mineFilter = s.key" :class="mineFilter === s.key ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25' : 'bg-white text-gray-600 border border-gray-200/80'" class="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
                         <span>{{ s.key }}</span>
                         <span :class="mineFilter === s.key ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'" class="px-1.5 py-0.5 rounded-full text-[10px]">{{ s.count }}</span>
                     </button>
                 </div>
 
-                <!-- การ์ดแสดงรายละเอียดของสถานะที่ผู้ใช้งานกดเลือก -->
+                <!-- การ์ดอธิบายสถานะเมื่อผู้ใช้งานกดดูตามสถานะ -->
                 <transition name="fade">
                 <div v-if="mineFilter && activeStatusMeta" class="bg-white border border-blue-200 rounded-2xl p-3.5 mb-4 shadow-sm">
                     <div class="flex items-start justify-between gap-2">
@@ -455,12 +476,11 @@
                                 <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5 leading-relaxed">{{ activeStatusMeta.desc }}</p>
                             </div>
                         </div>
-                        <button @click="selectStatusFilter('')" class="text-[11px] text-blue-600 font-semibold shrink-0 px-2 py-1 rounded-lg hover:bg-blue-50">ดูทั้งหมด</button>
+                        <button @click="mineFilter = ''" class="text-[11px] text-blue-600 font-semibold shrink-0 px-2 py-1 rounded-lg hover:bg-blue-50">ดูทั้งหมด</button>
                     </div>
                 </div>
                 </transition>
 
-                <!-- หัวข้อรายการ -->
                 <div class="flex items-center justify-between mb-3 px-1">
                     <h3 class="font-bold text-gray-800 text-sm">{{ mineFilter ? 'รายละเอียดเคสในสถานะ "' + mineFilter + '"' : 'รายการเคสของฉัน' }}</h3>
                     <span class="text-[11px] text-gray-400">แตะเพื่อดูรายละเอียด</span>
@@ -531,7 +551,6 @@
                     </div>
                 </transition-group>
 
-                <!-- กรณีไม่มีเคส -->
                 <div v-if="!mineFiltered.length" class="bg-white rounded-3xl p-10 text-center border border-blue-100/70 shadow-sm mt-2">
                     <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-400 flex items-center justify-center mx-auto mb-3">
                         <i class="fas fa-mobile-screen text-2xl"></i>
@@ -544,6 +563,7 @@
 
             <!-- ========== 4. ฟอร์มส่งซ่อม ========== -->
             <div v-if="currentView === 'form'" class="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-4">
+
                 <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
                     <div class="flex items-center gap-2 mb-4">
                         <span class="w-7 h-7 rounded-xl bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">1</span>
@@ -645,7 +665,6 @@
                         <span class="bg-white text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">เปิดใบเสร็จ</span>
                     </div>
 
-                    <!-- การ์ดสรุปเคส -->
                     <div class="bg-white rounded-3xl p-5 shadow-sm border border-blue-100/70">
                         <div class="flex items-start justify-between gap-2 mb-3">
                             <div>
@@ -675,7 +694,6 @@
                         </div>
                     </div>
 
-                    <!-- การ์ดกรอกรหัสผ่านหน้าจอ (เปิดเมื่อร้านรับเครื่องแล้ว) -->
                     <div v-if="canScreenPw(track.result)" class="bg-white rounded-3xl p-5 shadow-sm border border-blue-200">
                         <div class="flex items-center gap-2 mb-1.5">
                             <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fas fa-lock text-sm"></i></div>
@@ -691,7 +709,6 @@
                         <p v-if="track.result.screen_password" class="text-xs text-emerald-600 font-medium mt-2"><i class="fas fa-circle-check mr-1"></i>บันทึกรหัสผ่านให้ช่างเรียบร้อยแล้ว</p>
                     </div>
 
-                    <!-- การ์ดเสนอราคาจากร้าน -->
                     <div v-if="track.result.offers && track.result.offers.length" class="bg-white rounded-3xl p-4 shadow-sm border border-blue-200">
                         <button @click="track.showOffers = !track.showOffers" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white p-3.5 rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm">
                             <span class="flex items-center gap-2">
@@ -731,33 +748,6 @@
                         </transition>
                     </div>
 
-                    <!-- งานซ่อมเพิ่มเติม (ถ้ามี) -->
-                    <div v-if="track.result.addons && track.result.addons.length" class="bg-white rounded-3xl p-4 shadow-sm border border-amber-200 space-y-2.5">
-                        <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><i class="fas fa-plus-circle text-sm"></i></div>
-                            <div>
-                                <h3 class="font-bold text-gray-800 text-sm">รายการซ่อมเพิ่มเติม</h3>
-                                <p class="text-[11px] text-gray-400">รายการที่ช่างตรวจพบเพิ่มเติม</p>
-                            </div>
-                        </div>
-                        <div v-for="a in track.result.addons" :key="a.id" class="border border-gray-200 rounded-2xl p-3 bg-gray-50/70">
-                            <div class="flex justify-between items-start gap-2">
-                                <div>
-                                    <p class="font-bold text-sm text-gray-800">{{ a.category }} · {{ a.type }}</p>
-                                    <p class="text-[11px] text-gray-500">{{ a.model }} · ประกัน {{ warranty(a.category, a.type) }} วัน</p>
-                                </div>
-                                <b class="text-blue-600 text-sm">{{ baht(a.price) }}</b>
-                            </div>
-                            <div v-if="!a.decision && isOpen(track.result)" class="grid grid-cols-2 gap-2 mt-2.5">
-                                <button @click="decideAddon(a, 'accept')" :disabled="track.busy" class="bg-blue-600 text-white py-2 rounded-xl text-xs font-bold">อนุมัติซ่อมเพิ่ม</button>
-                                <button @click="decideAddon(a, 'decline')" :disabled="track.busy" class="bg-gray-200 text-gray-700 py-2 rounded-xl text-xs font-bold">ไม่ซ่อมรายการนี้</button>
-                            </div>
-                            <p v-else-if="a.decision === 'accept'" class="text-xs text-emerald-600 font-semibold mt-2"><i class="fas fa-check-circle mr-1"></i>อนุมัติซ่อมแล้ว</p>
-                            <p v-else-if="a.decision === 'decline'" class="text-xs text-red-500 font-semibold mt-2"><i class="fas fa-times-circle mr-1"></i>ไม่ซ่อมรายการนี้</p>
-                        </div>
-                    </div>
-
-                    <!-- ปุ่มเอกสารและการจัดการเคส -->
                     <div class="space-y-2.5">
                         <button v-if="track.result.decision === 'accept' && track.result.status !== 'ยกเลิก'" @click="openDocModal('repair', track.result)" class="w-full bg-white border-2 border-blue-500 text-blue-600 py-3.5 rounded-2xl font-bold text-sm hover:bg-blue-50"><i class="fas fa-print mr-1.5"></i>ดู / พิมพ์ใบแจ้งซ่อม</button>
                         <button v-if="track.result.status === 'เสร็จสิ้น' && itemsOf(track.result).length" @click="openDocModal('receipt', track.result)" class="w-full bg-blue-600 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md shadow-blue-600/20 hover:bg-blue-700"><i class="fas fa-receipt mr-1.5"></i>ดู / พิมพ์ใบเสร็จรับเงิน</button>
@@ -887,7 +877,6 @@
             </div>
         </div>
 
-        <!-- เลขเวอร์ชัน -->
         <div class="fixed bottom-2 left-3 z-30 text-xs text-gray-400 select-none pointer-events-none no-print hidden sm:block">Version {{ version }}</div>
 
     </div>
@@ -897,11 +886,15 @@ document.addEventListener('gesturechange', e => e.preventDefault(), { passive: f
 document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
-// ================= Firebase Realtime Database & LINE LIFF =================
 const FIREBASE_URL = 'https://omirim-d4467-default-rtdb.asia-southeast1.firebasedatabase.app';
-const LIFF_ID = '201295784-GIKCBqRU';
+const LIFF_ID = '2012959784-GlKCBqRU';
 const SESSION_KEY = 'repair_session';
-const APP_VERSION = '3.2.0';
+const ADMIN_SESSION_KEY = 'omirim_admin_session';
+const APP_VERSION = '3.3.0';
+
+const STAFF = [
+    { username: 'Admin', password: '112233', name: 'Admin' }
+];
 
 const STATUSES = [
     { key: 'รอรับงานซ่อม', badge: 'bg-yellow-100 text-yellow-700', border: 'border-yellow-400', icon: 'fa-clock', iconBg: 'bg-yellow-100 text-yellow-700', desc: 'ส่งเรื่องซ่อมเรียบร้อยแล้ว รอทางร้านตรวจสอบอาการและส่งใบเสนอราคาให้คุณเลือก' },
@@ -974,7 +967,7 @@ const view = c => {
         id: c.id, name: c.name || '', owner: c.owner || '', color: c.color || '', model: c.model,
         problem: c.problem || '', problem_desc: c.problem_desc || '', date: c.date || '',
         created_at: Number(c.created_at) || 0,
-        status: String(c.status || '').trim() === 'รอรับงาน' ? 'รอรับงานซ่อม' : (String(c.status || '').trim() || 'รอรับงานซ่อม'),
+        status: c.status === 'รอรับงาน' ? 'รอรับงานซ่อม' : (c.status || 'รอรับงานซ่อม'),
         phone: c.phone || '', screen_password: c.screen_password || '',
         line_user_id: c.line_user_id || '',
         offers: toArr(c.offers).map(o => ({ id: o.id, category: o.category, type: o.type, model: o.model, price: o.price })),
@@ -1037,7 +1030,15 @@ const Store = {
         const existing = await FB.get('users/' + key);
         if (existing) throw new Error('exists');
         const hash = await hashPw(u.username, u.password);
-        const rec = { username: u.username, name: u.name || u.username, phone: phoneDigits(u.phone) || credOf(u.username), email: u.email || '', line_user_id: u.line_user_id || '', created_at: Date.now() };
+        const rec = {
+            username: u.username,
+            name: u.name || u.username,
+            phone: phoneDigits(u.phone) || credOf(u.username),
+            email: u.email || '',
+            line_user_id: u.line_user_id || '',
+            line_display_name: u.line_display_name || '',
+            created_at: Date.now()
+        };
         await FB.put('users/' + key, { ...rec, hash });
         return rec;
     },
@@ -1046,7 +1047,14 @@ const Store = {
         const u = await FB.get('users/' + key);
         const hash = await hashPw(username, password);
         if (!u || u.hash !== hash) throw new Error('bad');
-        return { username: u.username, name: u.name || u.username, phone: u.phone || '', email: u.email || '', line_user_id: u.line_user_id || '' };
+        return {
+            username: u.username,
+            name: u.name || u.username,
+            phone: u.phone || '',
+            email: u.email || '',
+            line_user_id: u.line_user_id || '',
+            line_display_name: u.line_display_name || ''
+        };
     }
 };
 
@@ -1059,7 +1067,7 @@ createApp({
             role: 'customer', currentView: 'login', version: APP_VERSION,
             user: null, profileSheet: false,
             lineUserId: '', lineName: '', lineReady: false, isInLineClient: false,
-            deepLink: { caseId: '', openReceipt: false, handled: false },
+            liffChecking: false, deepLinkCaseId: '', deepLinkReceipt: false,
             lf: { username: '', password: '' }, rf: { name: '', phone: '', email: '', username: '', password: '', confirm: '' }, spw: '',
             problemOptions: ['หน้าจอเสีย', 'แบตเสียหาย', 'กล้องหลังและกระจกครอบเลนส์', 'ระบบสแกนใบหน้า', 'กระจกฝาหลัง', 'เมนบอร์ดช็อต', 'เครื่องเปิดไม่ติด', 'อื่นๆ'],
             authError: '', authBusy: false,
@@ -1088,9 +1096,12 @@ createApp({
     },
     mounted() {
         try {
-            const params = new URLSearchParams(window.location.search);
-            const cid = (params.get('case') || '').trim().toUpperCase();
-            if (cid) this.deepLink = { caseId: cid, openReceipt: params.get('receipt') === '1', handled: false };
+            const urlParams = new URLSearchParams(window.location.search);
+            const caseParam = urlParams.get('case') || '';
+            if (caseParam) {
+                this.deepLinkCaseId = caseParam.trim().toUpperCase();
+                this.deepLinkReceipt = urlParams.get('receipt') === '1';
+            }
         } catch (e) {}
 
         try {
@@ -1098,12 +1109,14 @@ createApp({
             if (u && u.username) {
                 this.user = u;
                 if (u.line_user_id) this.lineUserId = u.line_user_id;
+                if (u.line_display_name) this.lineName = u.line_display_name;
                 this.currentView = 'home';
                 this.startLiveHome();
-            } else if (this.deepLink.caseId) {
+            } else if (this.deepLinkCaseId) {
                 this.openDeepLinkDirect();
             }
         } catch (e) {}
+
         this.initLiff();
     },
     beforeUnmount() {
@@ -1112,58 +1125,142 @@ createApp({
     },
     methods: {
         async openDeepLinkDirect() {
-            if (!this.deepLink.caseId || this.deepLink.handled) return;
-            this.deepLink.handled = true;
+            if (!this.deepLinkCaseId) return;
+            const cid = this.deepLinkCaseId;
+            const wantReceipt = this.deepLinkReceipt;
+            this.deepLinkCaseId = '';
+            this.deepLinkReceipt = false;
             try {
-                const c = await Store.track(this.deepLink.caseId, '');
+                const c = await Store.track(cid, '');
                 if (c) {
                     this.track = { id: c.id, phone: c.phone, result: c, error: '', pick: c.chosen || '', busy: false, showOffers: this.needsDecision(c), fromHome: !!this.user };
                     this.currentView = 'track';
                     this.startLiveTrack(c.id);
-                    if (this.deepLink.openReceipt && this.itemsOf(c).length) {
+                    if (wantReceipt && this.itemsOf(c).length) {
                         this.openDocModal('receipt', c);
                     }
                 }
             } catch (e) {}
         },
-        selectStatusFilter(key) {
-            this.mineFilter = key;
-        },
         async initLiff() {
+            if (typeof liff === 'undefined') return;
+            if (!this.user) this.liffChecking = true;
             try {
-                if (typeof liff === 'undefined') return;
                 await liff.init({ liffId: LIFF_ID });
                 this.lineReady = true;
                 this.isInLineClient = liff.isInClient();
+
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const state = urlParams.get('liff.state');
+                    if (state && state.includes('case=')) {
+                        const m = state.match(/case=([A-Za-z0-9-]+)/);
+                        if (m) this.deepLinkCaseId = m[1].toUpperCase();
+                        if (state.includes('receipt=1')) this.deepLinkReceipt = true;
+                    }
+                } catch (e) {}
+
                 if (liff.isLoggedIn()) {
                     const profile = await liff.getProfile();
                     this.lineUserId = profile.userId || '';
                     this.lineName = profile.displayName || '';
-                    await this.syncUserLineId();
+
+                    if (this.user) {
+                        await this.bindLineAccount(this.user);
+                    } else if (this.lineUserId) {
+                        const binding = await FB.get('line_bindings/' + this.lineUserId);
+                        if (binding && binding.username) {
+                            const uRecord = await FB.get('users/' + userKey(binding.username));
+                            if (uRecord && uRecord.username) {
+                                await this.enter({
+                                    username: uRecord.username,
+                                    name: uRecord.name || uRecord.username,
+                                    phone: uRecord.phone || '',
+                                    email: uRecord.email || '',
+                                    line_user_id: this.lineUserId,
+                                    line_display_name: this.lineName
+                                }, true);
+                            }
+                        }
+                    }
                 }
             } catch (e) {
                 console.warn('LIFF Init:', e);
+            } finally {
+                this.liffChecking = false;
             }
         },
         connectLine() {
             if (typeof liff === 'undefined' || !this.lineReady) {
-                alert('กรุณาเปิดผ่านแอป LINE หรือรอสักครู่แล้วลองใหม่');
+                window.location.href = 'https://liff.line.me/' + LIFF_ID;
                 return;
             }
             if (!liff.isLoggedIn()) {
                 liff.login({ redirectUri: window.location.href });
+            } else if (this.user) {
+                this.bindLineAccount(this.user);
             }
         },
-        async syncUserLineId() {
-            if (!this.user || !this.lineUserId) return;
-            if (this.user.line_user_id !== this.lineUserId) {
-                this.user.line_user_id = this.lineUserId;
-                try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.user)); } catch (e) {}
-                try { await FB.patch('users/' + userKey(this.user.username), { line_user_id: this.lineUserId }); } catch (e) {}
-            }
+        async bindLineAccount(u) {
+            if (!u || !u.username || !this.lineUserId) return;
+            u.line_user_id = this.lineUserId;
+            u.line_display_name = this.lineName || u.line_display_name || '';
+            try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(u)); } catch (e) {}
+
             try {
-                const openCases = (this.mine || []).filter(c => this.isOpen(c) && c.line_user_id !== this.lineUserId);
-                await Promise.all(openCases.map(c => FB.patch('cases/' + c.id, { line_user_id: this.lineUserId })));
+                await Promise.all([
+                    FB.patch('users/' + userKey(u.username), {
+                        line_user_id: this.lineUserId,
+                        line_display_name: u.line_display_name
+                    }),
+                    FB.put('line_bindings/' + this.lineUserId, {
+                        username: u.username,
+                        name: u.name || u.username,
+                        phone: u.phone || '',
+                        line_name: u.line_display_name,
+                        linked_at: Date.now()
+                    })
+                ]);
+            } catch (e) {}
+
+            await this.syncCasesLineId();
+        },
+        async syncCasesLineId() {
+            if (!this.user || !this.lineUserId) return;
+            try {
+                const needSync = (this.mine || []).filter(c => c.line_user_id !== this.lineUserId);
+                if (needSync.length) {
+                    await Promise.all(needSync.map(c => FB.patch('cases/' + c.id, { line_user_id: this.lineUserId })));
+                }
+            } catch (e) {}
+        },
+        async unlinkLine() {
+            if (!confirm('ต้องการยกเลิกการผูกบัญชีกับ LINE นี้ใช่หรือไม่?\n(หากยกเลิก ระบบจะหยุดส่งแจ้งเตือนเข้า LINE นี้จนกว่าจะผูกใหม่)')) return;
+            const prevLineId = this.lineUserId;
+            try {
+                if (prevLineId) await FB.del('line_bindings/' + prevLineId);
+                if (this.user) {
+                    this.user.line_user_id = '';
+                    this.user.line_display_name = '';
+                    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(this.user)); } catch (e) {}
+                    await FB.patch('users/' + userKey(this.user.username), { line_user_id: '', line_display_name: '' });
+                }
+                this.lineUserId = '';
+                this.lineName = '';
+                this.profileSheet = false;
+                alert('ยกเลิกการผูกบัญชีกับ LINE เรียบร้อยแล้ว');
+            } catch (e) {
+                alert('ยกเลิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+            }
+        },
+        async notifySelfLine(payload) {
+            if (!this.lineUserId) return;
+            try {
+                await fetch('/api/notify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: this.lineUserId, ...payload })
+                });
             } catch (e) {}
         },
         baht(n) { return '฿ ' + Number(n || 0).toLocaleString('th-TH'); },
@@ -1172,6 +1269,7 @@ createApp({
         needsDecision(c) { return this.isOpen(c) && !!(c.offers && c.offers.length) && !c.decision; },
         chosenLabel(c) { const o = (c.offers || []).find(x => x.id === c.chosen); return o ? `${o.category} · ${o.type} ${this.baht(o.price)}` : '-'; },
         isOpen(c) { return !!c && c.status !== 'เสร็จสิ้น' && c.status !== 'ยกเลิก'; },
+        pendingAddons(c) { return this.isOpen(c) ? (c.addons || []).filter(a => !a.decision).length : 0; },
         warranty(cat, type) { return warrantyDays(cat, type); },
         itemsOf(c) {
             if (!c || c.decision === 'decline') return [];
@@ -1281,7 +1379,6 @@ createApp({
                     ctx.fillText('ร้านรับเครื่องเมื่อ: ' + c.received_at + ' · ผู้รับ: ' + (c.received_by || '-'), leftX, y);
                 }
 
-                // หัวตาราง
                 y += 30;
                 ctx.fillStyle = '#f3f4f6';
                 ctx.fillRect(52, y, W - 104, 42);
@@ -1322,7 +1419,6 @@ createApp({
                     y += rowH;
                 });
 
-                // แถวยอดรวม
                 ctx.fillStyle = '#eff6ff';
                 ctx.fillRect(52, y, W - 104, 48);
                 ctx.strokeStyle = '#111827';
@@ -1402,7 +1498,6 @@ createApp({
             }
         },
 
-        // ----- ซิงค์สดแบบเรียลไทม์ผ่าน Firebase -----
         startLiveHome() {
             this.stopLiveHome();
             if (!this.user) return;
@@ -1412,17 +1507,18 @@ createApp({
                     .filter(c => String(c.owner || '').toLowerCase() === uname)
                     .map(view)
                     .sort((a, b) => (b.created_at - a.created_at) || String(b.id).localeCompare(String(a.id)));
-                if (this.lineUserId) this.syncUserLineId();
-                if (this.deepLink.caseId && !this.deepLink.handled) {
-                    const found = this.mine.find(x => x.id === this.deepLink.caseId);
-                    if (found) {
-                        this.deepLink.handled = true;
-                        this.openCase(found);
-                        if (this.deepLink.openReceipt && this.itemsOf(found).length) {
-                            this.openDocModal('receipt', found);
+                if (this.lineUserId) this.syncCasesLineId();
+
+                if (this.deepLinkCaseId) {
+                    const target = this.mine.find(x => x.id === this.deepLinkCaseId);
+                    const wantReceipt = this.deepLinkReceipt;
+                    this.deepLinkCaseId = '';
+                    this.deepLinkReceipt = false;
+                    if (target) {
+                        this.openCase(target);
+                        if (wantReceipt && this.itemsOf(target).length) {
+                            this.openDocModal('receipt', target);
                         }
-                    } else {
-                        this.openDeepLinkDirect();
                     }
                 }
             });
@@ -1462,24 +1558,47 @@ createApp({
             this.track.busy = false;
         },
         goRegister() { this.authError = ''; this.currentView = 'register'; },
-        async enter(u) {
-            if (this.lineUserId && u.line_user_id !== this.lineUserId) {
-                u.line_user_id = this.lineUserId;
-                try { await FB.patch('users/' + userKey(u.username), { line_user_id: this.lineUserId }); } catch (e) {}
-            } else if (!this.lineUserId && u.line_user_id) {
-                this.lineUserId = u.line_user_id;
-            }
+        guestTrack() { this.authError = ''; this.stopLiveTrack(); this.track = { id:'', phone:'', result:null, error:'', pick:'', busy:false, showOffers:false, fromHome:false }; this.currentView = 'track'; },
+        async enter(u, isAutoLogin) {
             this.user = u; this.authError = '';
             try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(u)); } catch (e) {}
+
+            if (this.lineUserId) {
+                await this.bindLineAccount(u);
+                if (!isAutoLogin) {
+                    this.notifySelfLine({
+                        title: 'ผูกบัญชีสมาชิกสำเร็จ',
+                        status: `บัญชี @${u.username}`,
+                        message: `เชื่อมต่อบัญชีของ ${u.name || u.username} กับ LINE เรียบร้อยแล้ว ระบบจะส่งแจ้งเตือนทุกครั้งที่สถานะงานซ่อมมีการเปลี่ยนแปลง`
+                    });
+                }
+            } else if (u.line_user_id) {
+                this.lineUserId = u.line_user_id;
+                this.lineName = u.line_display_name || '';
+            }
+
             this.lf = { username: '', password: '' }; this.rf = { name: '', phone: '', email: '', username: '', password: '', confirm: '' };
             this.mineFilter = ''; this.currentView = 'home';
             this.startLiveHome();
         },
         async login() {
             if (this.authBusy) return;
-            if (!this.lf.username || !this.lf.password) { this.authError = 'กรุณากรอก Username และ Password'; return; }
+            const uname = String(this.lf.username || '').trim();
+            const pw = String(this.lf.password || '');
+            if (!uname || !pw) { this.authError = 'กรุณากรอก Username และ Password'; return; }
+
+            const staff = STAFF.find(s => s.username.toLowerCase() === uname.toLowerCase() && s.password === pw);
+            if (staff) {
+                this.authError = '';
+                try {
+                    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ username: staff.username, name: staff.name, pass: staff.password }));
+                } catch (e) {}
+                window.location.href = 'Admin.html';
+                return;
+            }
+
             this.authBusy = true;
-            try { await this.enter(await Store.login(this.lf.username, this.lf.password)); }
+            try { await this.enter(await Store.login(uname, pw), false); }
             catch (e) { this.authError = 'Username หรือ Password ไม่ถูกต้อง'; }
             this.authBusy = false;
         },
@@ -1487,16 +1606,29 @@ createApp({
             if (this.authBusy) return;
             const r = this.rf;
             if (!r.username || !r.phone || !r.password) { this.authError = 'กรุณากรอก Username เบอร์โทรศัพท์ และ Password ให้ครบ'; return; }
+            if (STAFF.some(s => s.username.toLowerCase() === r.username.trim().toLowerCase())) { this.authError = 'Username นี้ถูกสงวนไว้สำหรับผู้ดูแลระบบ กรุณาใช้ชื่ออื่น'; return; }
             if (r.username.length < 3) { this.authError = 'Username ต้องมีอย่างน้อย 3 ตัวอักษร'; return; }
             if (phoneDigits(r.phone).length < 9) { this.authError = 'กรุณากรอกเบอร์โทรศัพท์มือถือให้ถูกต้อง'; return; }
             if (r.password.length < 6) { this.authError = 'Password ต้องมีอย่างน้อย 6 ตัวอักษร'; return; }
             if (r.password !== r.confirm) { this.authError = 'ยืนยัน Password ไม่ตรงกัน'; return; }
             this.authBusy = true;
-            try { await this.enter(await Store.register({ ...r, line_user_id: this.lineUserId })); }
+            try {
+                await this.enter(await Store.register({
+                    ...r,
+                    line_user_id: this.lineUserId,
+                    line_display_name: this.lineName
+                }), false);
+            }
             catch (e) { this.authError = e.message === 'exists' ? 'Username นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น' : 'สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่'; }
             this.authBusy = false;
         },
-        logout() {
+        async logout() {
+            if (this.lineUserId && typeof liff !== 'undefined' && liff.isLoggedIn()) {
+                if (!confirm('ออกจากระบบและยกเลิกการผูกบัญชีกับ LINE นี้ใช่หรือไม่?')) return;
+                try { await FB.del('line_bindings/' + this.lineUserId); } catch (e) {}
+                this.lineUserId = '';
+                this.lineName = '';
+            }
             this.profileSheet = false;
             this.stopLiveHome(); this.stopLiveTrack();
             this.user = null; this.mine = [];
@@ -1551,7 +1683,7 @@ createApp({
             try { await Store.setDelivery(r.id, this.track.phone, m); }
             catch (e) { alert('บันทึกวิธีส่งเครื่องไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'); }
         },
-        grp(st) { const s = String(st || '').trim(); return s === 'รออะไหล่' ? 'กำลังดำเนินการ' : s; },
+        grp(st) { return st === 'รออะไหล่' ? 'กำลังดำเนินการ' : st; },
         finishDelivery() { this.delivery.show = false; this.stopLiveTrack(); this.track.result = null; this.toHome(); },
         canScreenPw(c) { return this.isOpen(c) && !!c.received_at; },
         async saveScreenPw() {
@@ -1603,6 +1735,14 @@ createApp({
                 this.submitting = false;
                 await Store.add(newCase);
                 this.lastSubmitted = { ...this.lastSubmitted, _saving: false };
+
+                this.notifySelfLine({
+                    caseId: newCase.id,
+                    title: 'รับเรื่องแจ้งซ่อมเรียบร้อย',
+                    status: 'รอรับงานซ่อม',
+                    model: newCase.model,
+                    message: `อาการที่แจ้ง: ${newCase.problem}\nทางร้านได้รับข้อมูลแล้ว จะรีบตรวจสอบและแจ้งเตือนเมื่อมีความคืบหน้าครับ`
+                });
             } catch (e) {
                 alert('ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
                 this.form = { ...f }; this.lastSubmitted = {}; this.currentView = 'form';
