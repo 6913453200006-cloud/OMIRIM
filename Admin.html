@@ -9,7 +9,6 @@
     <title>OMIRIM - ระบบหลังบ้าน</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-    // โทนสี: น้ำเงินสว่าง-ขาว สไตล์โมบายแอป (เข้าคู่กับหน้าบ้าน)
     tailwind.config = { theme: { extend: { colors: {
         gray: { 50: '#f4f7fc', 100: '#eaf1fb', 200: '#d7e4f7', 300: '#b8cff0', 400: '#82a0c8', 500: '#5a78a0', 600: '#415f87', 700: '#2b4772', 800: '#19325c', 900: '#0d2142' },
         blue: { 50: '#eef6ff', 100: '#dbeafe', 500: '#3b8bff', 600: '#1f6fe5', 700: '#1558c0' },
@@ -85,10 +84,9 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= BACKEND (ADMIN - MOBILE APP UI v3.2.0 + LINE NOTIFY + UNIFIED LOGIN) ================= -->
         <div v-if="role === 'admin'" class="min-h-screen flex relative">
 
-            <!-- Unified Login Fallback (กรณีเปิด Admin.html โดยตรง) -->
+            <!-- Unified Login Fallback -->
             <transition name="view" appear>
             <div v-if="currentView === 'admin-login'" class="flex-1 flex flex-col items-center justify-center min-h-screen px-5 py-8 bg-gradient-to-b from-blue-600 via-blue-500 to-blue-100/40 sm:bg-none">
                 <div class="w-full max-w-sm mx-auto">
@@ -487,7 +485,7 @@
                                     </div>
 
                                     <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                                        <button @click="completeCase(c)" class="col-span-2 sm:col-span-1 bg-blue-600 text-white px-5 py-3 sm:py-2.5 rounded-2xl text-sm font-bold shadow-sm hover:bg-blue-700"><i class="fas fa-check mr-1"></i>ซ่อมเสร็จสิ้น</button>
+                                        <button @click="completeCase(c)" class="col-span-2 sm:col-span-1 bg-blue-600 text-white px-5 py-3 sm:py-2.5 rounded-2xl text-sm font-bold shadow-sm hover:bg-blue-700"><i class="fas fa-check mr-1"></i>ซ่อมเสร็จสิ้น (ส่งใบเสร็จเข้า LINE)</button>
                                         <button v-if="c.status !== 'รออะไหล่'" @click="changeCaseStatus(c, 'รออะไหล่')" class="bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-blue-100">รออะไหล่</button>
                                         <button v-else @click="changeCaseStatus(c, 'กำลังดำเนินการ')" class="bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-blue-100"><i class="fas fa-rotate-left mr-1"></i>ดำเนินการต่อ</button>
                                         <button @click="cancelCase(c)" class="bg-white border border-red-300 text-red-600 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-red-50"><i class="fas fa-ban mr-1"></i>ยกเลิกงานซ่อม</button>
@@ -595,7 +593,7 @@
                                 <div class="grid grid-cols-3 gap-2 pt-1">
                                     <button v-if="r.req" @click="slip = r" class="bg-blue-50 text-blue-700 py-2 rounded-xl text-xs font-semibold"><i class="fas fa-file-invoice mr-1"></i>ใบเบิก</button>
                                     <button @click="receiptId = r.id" class="bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold"><i class="fas fa-receipt mr-1"></i>ใบเสร็จ</button>
-                                    <button @click="openChat(r.c)" :class="awaiting(r.c) ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-600'" class="py-2 rounded-xl text-xs font-semibold"><i class="fas fa-comments mr-1"></i>แชท</button>
+                                    <button @click="resendReceiptLine(r.c)" class="bg-emerald-50 text-emerald-700 border border-emerald-200 py-2 rounded-xl text-xs font-semibold"><i class="fab fa-line mr-1"></i>ส่งซ้ำ</button>
                                 </div>
                             </div>
                             <div v-if="!ledger.length" class="bg-white rounded-3xl p-10 text-center text-gray-400 shadow-sm">ยังไม่มีงานที่ซ่อมเสร็จสิ้น</div>
@@ -611,7 +609,7 @@
                                         <th class="p-3.5 text-right">ต้นทุน</th>
                                         <th class="p-3.5 text-right">ยอดขาย</th>
                                         <th class="p-3.5 text-right">กำไร</th>
-                                        <th class="p-3.5 text-center">เอกสาร</th>
+                                        <th class="p-3.5 text-center">เอกสาร & ส่ง LINE</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -630,7 +628,6 @@
                                             <b>{{ r.id }}</b>
                                             <span class="block text-xs text-gray-700">{{ r.name }}</span>
                                             <span class="block text-xs text-gray-400">{{ r.model }}</span>
-                                            <button @click="openChat(r.c)" :class="awaiting(r.c) ? 'bg-red-50 text-red-600 border-red-300' : 'bg-white text-blue-600 border-blue-200'" class="mt-1 border px-2 py-0.5 rounded-full text-xs hover:bg-blue-50 whitespace-nowrap"><i class="fas fa-comments"></i> {{ msgs(r.c).length || '' }}<span v-if="awaiting(r.c)"> · รอตอบ</span></button>
                                         </td>
                                         <td class="p-3.5">
                                             <div v-for="(p, pi) in r.parts" :key="pi" class="mb-2 last:mb-0">
@@ -651,6 +648,7 @@
                                         <td class="p-3.5 text-center space-y-1.5">
                                             <button v-if="r.req" @click="slip = r" class="block w-full bg-blue-50 text-blue-700 px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-blue-100 whitespace-nowrap"><i class="fas fa-file-invoice"></i> ใบเบิก</button>
                                             <button @click="receiptId = r.id" class="block w-full bg-blue-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-blue-700 whitespace-nowrap"><i class="fas fa-receipt"></i> ใบเสร็จ</button>
+                                            <button v-if="r.c.line_user_id" @click="resendReceiptLine(r.c)" class="block w-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-100 whitespace-nowrap"><i class="fab fa-line"></i> ส่งใบเสร็จ LINE</button>
                                         </td>
                                     </tr>
                                     <tr v-if="!ledger.length"><td colspan="7" class="p-8 text-center text-gray-400">ยังไม่มีงานที่ซ่อมเสร็จสิ้น</td></tr>
@@ -671,7 +669,7 @@
                     </div>
                     </transition>
 
-                    <!-- Bottom Sheet: โปรไฟล์ Admin & สถานะซิงค์ -->
+                    <!-- Bottom Sheet: โปรไฟล์ Admin -->
                     <transition name="sheet">
                     <div v-if="profileSheet" @click.self="profileSheet = false" class="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center sm:p-4 no-print">
                         <div class="sheet-panel bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-5 pb-safe shadow-2xl">
@@ -687,7 +685,7 @@
                             </div>
                             <div class="py-3 space-y-2 text-xs text-gray-600">
                                 <div class="flex justify-between px-2 py-1"><span>สถานะซิงค์ข้อมูล</span><span :class="syncError ? 'text-amber-600 font-semibold' : 'text-emerald-600 font-semibold'">{{ syncError ? 'กำลังลองเชื่อมต่อใหม่' : (lastSync || 'ปกติ') }}</span></div>
-                                <div v-if="fbEnabled" class="flex justify-between px-2 py-1"><span>แชทเรียลไทม์</span><span :class="fbOnline ? 'text-emerald-600 font-semibold' : 'text-amber-600'">{{ fbOnline ? 'เชื่อมต่อสดแล้ว' : 'กำลังเชื่อมต่อ...' }}</span></div>
+                                <div v-if="fbEnabled" class="flex justify-between px-2 py-1"><span>Firebase เรียลไทม์</span><span :class="fbOnline ? 'text-emerald-600 font-semibold' : 'text-amber-600'">{{ fbOnline ? 'เชื่อมต่อสดแล้ว' : 'กำลังเชื่อมต่อ...' }}</span></div>
                                 <div class="flex justify-between px-2 py-1"><span>เวอร์ชันระบบ</span><span class="font-bold text-blue-600">v{{ version }}</span></div>
                             </div>
                             <div class="grid grid-cols-2 gap-2.5 pt-2">
@@ -719,7 +717,6 @@
                     <transition name="sheet"><div v-if="photoCase" @click.self="photoId = ''" class="fixed inset-0 bg-black/55 flex items-end sm:items-center justify-center z-50 sm:p-4 no-print"><div class="sheet-panel bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-3xl p-5 pb-safe max-h-[90vh] overflow-y-auto"><div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-3 sm:hidden"></div><div class="flex justify-between items-center mb-3"><h3 class="font-bold text-sm sm:text-base"><i class="fas fa-images text-blue-600 mr-1"></i>รูปจากลูกค้า · {{ photoCase.id }} ({{ photoCase.model }})</h3><button @click="photoId = ''" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="fas fa-times"></i></button></div><p v-if="photoLoading[photoCase.id]" class="text-sm text-blue-600 py-6 text-center"><i class="fas fa-circle-notch fa-spin mr-1"></i>กำลังโหลดรูปภาพ...</p><div v-else-if="photos(photoCase).length" class="grid grid-cols-2 gap-2.5"><img v-for="(p, i) in photos(photoCase)" :key="i" :src="p" @click="zoom = p" class="aspect-[4/3] w-full object-cover rounded-2xl border cursor-pointer hover:opacity-85"></div><p v-else class="text-sm text-gray-400">ไม่มีรูปแนบ</p><p v-if="photoCase.problem_desc" class="mt-3 text-xs sm:text-sm bg-gray-50 p-3 rounded-2xl"><b>อาการเพิ่มเติม:</b> {{ photoCase.problem_desc }}</p></div></div></transition>
                     <transition name="modal"><div v-if="zoom" @click="zoom = ''" class="fixed inset-0 bg-black/85 flex items-center justify-center z-50 p-4"><img :src="zoom" class="max-h-full max-w-full rounded-2xl modal-card"></div></transition>
 
-                    <!-- แจ้งเตือนสั้นๆ -->
                     <transition name="modal"><div v-if="toast" class="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto z-50 bg-gray-900/95 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm sm:max-w-sm no-print">{{ toast }}</div></transition>
 
                     <!-- Modal: ใบเบิกสินค้า -->
@@ -835,8 +832,9 @@
                                 <div class="border-t border-gray-800 pt-1">ลายเซ็นผู้รับเครื่องคืน</div>
                                 <div class="border-t border-gray-800 pt-1">ผู้รับเงิน (ร้าน): {{ staffName }}</div>
                             </div>
-                            <div class="flex justify-end gap-2 mt-6 no-print">
+                            <div class="flex flex-wrap justify-end gap-2 mt-6 no-print">
                                 <button @click="receiptId = ''" class="px-4 py-2.5 rounded-2xl bg-gray-100 text-gray-700 text-sm font-semibold">ปิด</button>
+                                <button v-if="receiptCase.line_user_id" @click="resendReceiptLine(receiptCase)" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700"><i class="fab fa-line mr-1"></i>ส่งใบเสร็จเข้า LINE</button>
                                 <button @click="printReceipt" class="px-5 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700"><i class="fas fa-print mr-1"></i>พิมพ์ใบเสร็จ</button>
                             </div>
                         </div>
@@ -907,11 +905,11 @@ document.addEventListener('gesturechange', e => e.preventDefault(), { passive: f
 document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
-// ================= Firebase Realtime Database (Singapore) =================
 const FIREBASE_URL = 'https://omirim-d4467-default-rtdb.asia-southeast1.firebasedatabase.app';
+const LIFF_ID = '2012959784-GlKCBqRU';
 const ADMIN_SESSION_KEY = 'omirim_admin_session';
 const CUSTOMER_SESSION_KEY = 'repair_session';
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 
 const toArr = v => Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
 const normCase = c => {
@@ -1232,18 +1230,125 @@ createApp({
                         model: c.model || '',
                         title: opts.title || 'อัปเดตสถานะงานซ่อม',
                         status: opts.status || c.status || '',
-                        message: opts.message || ''
+                        message: opts.message || '',
+                        flex: opts.flex || null
                     })
                 });
                 const data = await res.json();
                 if (data && data.ok && data.sent) {
-                    this.showToast(`ส่งแจ้งเตือนเข้า LINE ลูกค้า (${c.id}) เรียบร้อย`);
+                    this.showToast(opts.flex ? `ส่งใบเสร็จรับเงินเข้า LINE ลูกค้า (${c.id}) เรียบร้อย` : `ส่งแจ้งเตือนเข้า LINE ลูกค้า (${c.id}) เรียบร้อย`);
                 } else if (data && data.reason === 'line_api_error') {
                     this.showToast(`บันทึกแล้ว (แจ้งเตือน LINE ไม่สำเร็จ: ลูกค้าอาจยังไม่ได้เพิ่มเพื่อน OA)`);
                 }
             } catch (e) {
                 console.error('LINE Notify error:', e);
             }
+        },
+        buildReceiptFlex(c, doneAtIso) {
+            const items = this.itemsOf(c);
+            const total = this.totalOf(c);
+            const doneDateStr = this.fmtDate(doneAtIso || this.doneAt(c) || new Date().toISOString());
+            const receiptUrl = `https://liff.line.me/${LIFF_ID}?case=${encodeURIComponent(c.id)}&receipt=1`;
+
+            const itemRows = items.length
+                ? items.map(it => ({
+                    type: 'box',
+                    layout: 'horizontal',
+                    margin: 'sm',
+                    contents: [
+                        { type: 'text', text: `• ${it.category} (${it.type})`, size: 'xs', color: '#374151', flex: 3, wrap: true },
+                        { type: 'text', text: `฿${Number(it.price || 0).toLocaleString('th-TH')}`, size: 'xs', weight: 'bold', color: '#111827', align: 'end', flex: 1 }
+                    ]
+                }))
+                : [{ type: 'text', text: 'รายการซ่อมตามที่ตกลง', size: 'xs', color: '#374151' }];
+
+            return {
+                type: 'bubble',
+                header: {
+                    type: 'box',
+                    layout: 'vertical',
+                    backgroundColor: '#059669',
+                    paddingAll: '16px',
+                    contents: [
+                        { type: 'text', text: 'OMIRIM SERVICE · E-RECEIPT', color: '#d1fae5', size: 'xxs', weight: 'bold' },
+                        { type: 'text', text: 'ใบเสร็จรับเงิน & แจ้งซ่อมเสร็จสิ้น', color: '#ffffff', size: 'md', weight: 'bold', margin: 'xs' }
+                    ]
+                },
+                body: {
+                    type: 'box',
+                    layout: 'vertical',
+                    paddingAll: '16px',
+                    spacing: 'sm',
+                    contents: [
+                        {
+                            type: 'box', layout: 'horizontal',
+                            contents: [
+                                { type: 'text', text: 'รหัสเคส', size: 'xs', color: '#6b7280', flex: 2 },
+                                { type: 'text', text: c.id, size: 'xs', weight: 'bold', color: '#111827', flex: 3 }
+                            ]
+                        },
+                        {
+                            type: 'box', layout: 'horizontal',
+                            contents: [
+                                { type: 'text', text: 'รุ่นเครื่อง', size: 'xs', color: '#6b7280', flex: 2 },
+                                { type: 'text', text: c.model || '-', size: 'xs', weight: 'bold', color: '#111827', flex: 3, wrap: true }
+                            ]
+                        },
+                        {
+                            type: 'box', layout: 'horizontal',
+                            contents: [
+                                { type: 'text', text: 'วันที่ซ่อมเสร็จ', size: 'xs', color: '#6b7280', flex: 2 },
+                                { type: 'text', text: doneDateStr, size: 'xs', color: '#111827', flex: 3 }
+                            ]
+                        },
+                        { type: 'separator', margin: 'md' },
+                        { type: 'text', text: 'รายการซ่อม', size: 'xs', weight: 'bold', color: '#111827', margin: 'sm' },
+                        ...itemRows,
+                        { type: 'separator', margin: 'md' },
+                        {
+                            type: 'box', layout: 'horizontal', margin: 'md',
+                            contents: [
+                                { type: 'text', text: 'ยอดรวมทั้งสิ้น', size: 'sm', weight: 'bold', color: '#111827' },
+                                { type: 'text', text: `฿ ${total.toLocaleString('th-TH')}`, size: 'md', weight: 'bold', color: '#059669', align: 'end' }
+                            ]
+                        }
+                    ]
+                },
+                footer: {
+                    type: 'box',
+                    layout: 'vertical',
+                    paddingAll: '12px',
+                    contents: [
+                        {
+                            type: 'button',
+                            style: 'primary',
+                            color: '#1f6fe5',
+                            action: {
+                                type: 'uri',
+                                label: 'เปิดดู / บันทึกใบเสร็จรับเงิน',
+                                uri: receiptUrl
+                            }
+                        }
+                    ]
+                }
+            };
+        },
+        async sendCompletionReceipt(c, doneAtIso) {
+            const total = this.totalOf(c);
+            const flexMsg = this.buildReceiptFlex(c, doneAtIso);
+            await this.sendLineNotify(c, {
+                title: 'ใบเสร็จรับเงิน & แจ้งซ่อมเสร็จสิ้น',
+                status: 'เสร็จสิ้น',
+                message: `ซ่อมเสร็จสิ้นเรียบร้อยแล้ว! ยอดรวมทั้งสิ้น ${this.baht(total)} สามารถติดต่อรับเครื่องคืนและเปิดดู/บันทึกใบเสร็จรับเงินได้ทันทีครับ`,
+                flex: flexMsg
+            });
+        },
+        async resendReceiptLine(c) {
+            if (!c || !c.line_user_id) {
+                alert('เคสนี้ลูกค้ายังไม่ได้เชื่อมต่อ LINE');
+                return;
+            }
+            await this.sendCompletionReceipt(c, this.doneAt(c));
         },
         selectTab(tab) { this.adminTab = tab; this.mobileMenu = false; },
         grp(st) { return st === 'รออะไหล่' ? 'กำลังดำเนินการ' : st; },
@@ -1325,13 +1430,17 @@ createApp({
         async setStatus(c, status) { c.status = status; await Store.setStatus(c.id, status); },
         async changeCaseStatus(c, status) {
             await this.setStatus(c, status);
-            this.sendLineNotify(c, {
-                title: 'อัปเดตสถานะงานซ่อม',
-                status: status,
-                message: status === 'รออะไหล่'
-                    ? 'ขณะนี้เครื่องของคุณอยู่ในสถานะ "รออะไหล่" เมื่ออะไหล่มาถึงช่างจะรีบดำเนินการต่อทันทีครับ'
-                    : `สถานะงานซ่อมของคุณเปลี่ยนเป็น "${status}" แล้วครับ`
-            });
+            if (status === 'เสร็จสิ้น') {
+                await this.sendCompletionReceipt(c, new Date().toISOString());
+            } else {
+                this.sendLineNotify(c, {
+                    title: 'อัปเดตสถานะงานซ่อม',
+                    status: status,
+                    message: status === 'รออะไหล่'
+                        ? 'ขณะนี้เครื่องของคุณอยู่ในสถานะ "รออะไหล่" เมื่ออะไหล่มาถึงช่างจะรีบดำเนินการต่อทันทีครับ'
+                        : `สถานะงานซ่อมของคุณเปลี่ยนเป็น "${status}" แล้วครับ`
+                });
+            }
         },
         async acceptCase(c) {
             await this.setStatus(c, 'กำลังดำเนินการ');
@@ -1379,9 +1488,11 @@ createApp({
         warranty(cat, type) { return warrantyDays(cat, type); },
         doneAt(c) { return c.done_at || (c.requisition && c.requisition.at) || ''; },
         itemsOf(c) {
-            if (!c || c.decision !== 'accept') return [];
+            if (!c || c.decision === 'decline') return [];
             const o = (c.offers || []).find(x => x.id === c.chosen);
-            return [...(o ? [{ ...o, kind: 'main' }] : []), ...(c.addons || []).filter(a => a.decision === 'accept').map(a => ({ ...a, kind: 'addon' }))];
+            const main = (c.decision === 'accept' || (c.status === 'เสร็จสิ้น' && o)) && o ? [{ ...o, kind: 'main' }] : [];
+            const addons = (c.addons || []).filter(a => a.decision === 'accept').map(a => ({ ...a, kind: 'addon' }));
+            return [...main, ...addons];
         },
         totalOf(c) { return this.itemsOf(c).reduce((s, x) => s + (Number(x.price) || 0), 0); },
         billLines(c) {
@@ -1504,18 +1615,20 @@ createApp({
         },
         async completeCase(c0) {
             const c = this.cases.find(x => x.id === c0.id) || c0;
-            if (c.requisition) { await this.setStatus(c, 'เสร็จสิ้น'); return; }
+            if (c.requisition) {
+                await this.setStatus(c, 'เสร็จสิ้น');
+                await this.sendCompletionReceipt(c, c.done_at || c.requisition.at);
+                return;
+            }
             const o = (c.offers || []).find(x => x.id === c.chosen);
             const picks = [...(o ? [{ ...o, kind: 'main' }] : []), ...(c.addons || []).filter(a => a.decision === 'accept').map(a => ({ ...a, kind: 'addon' }))];
             if (!picks.length) {
                 if (!confirm('เคสนี้ลูกค้ายังไม่ได้เลือกซ่อมจากข้อเสนอราคา\nปิดงานโดยไม่ตัดสต็อกและไม่ออกใบเบิก ใช่ไหม?')) return;
+                const nowIso = new Date().toISOString();
                 await this.setStatus(c, 'เสร็จสิ้น');
-                this.sendLineNotify(c, {
-                    title: 'ซ่อมเสร็จสิ้นเรียบร้อยแล้ว',
-                    status: 'เสร็จสิ้น',
-                    message: 'เครื่องของคุณซ่อมเสร็จเรียบร้อยแล้ว สามารถติดต่อรับเครื่องคืนได้เลยครับ'
-                });
-                this.showToast('ปิดงานแล้ว (ไม่มีใบเบิก เพราะไม่มีอะไหล่ที่ลูกค้าเลือก)'); return;
+                await this.sendCompletionReceipt(c, nowIso);
+                this.showToast('ปิดงานและส่งแจ้งเตือนเข้า LINE ลูกค้าแล้ว');
+                return;
             }
             if (!this.invReady) { alert('กำลังโหลดคลังสินค้า กรุณารอสักครู่แล้วลองใหม่'); return; }
             const parts = picks.map(p => {
@@ -1533,13 +1646,10 @@ createApp({
             const req = { id: 'RQ-' + now.getTime().toString(36).slice(-5).toUpperCase(), at: now.toISOString(), parts };
             c.status = 'เสร็จสิ้น'; c.requisition = req; c.done_at = req.at;
             await Store.complete(c.id, req);
-            const totalSale = parts.reduce((s, p) => s + (Number(p.price) || 0), 0);
-            this.sendLineNotify(c, {
-                title: 'ซ่อมเสร็จสิ้นเรียบร้อยแล้ว!',
-                status: 'เสร็จสิ้น',
-                message: `ยอดรวมค่าซ่อมทั้งสิ้น: ${this.baht(totalSale)}\nสามารถติดต่อรับเครื่องคืนและดูใบเสร็จรับเงินในระบบได้เลยครับ`
-            });
-            this.showToast(`ออกใบเบิก ${req.id} แล้ว · ` + parts.map(p => `${p.type}: ` + (p.stock_cut ? `ตัดสต็อก ${p.stock_before} → ${p.stock_after}` : p.note)).join(' / ') + ' (ดูที่ "5. รายการบัญชี")');
+
+            await this.sendCompletionReceipt(c, req.at);
+
+            this.showToast(`ออกใบเบิก ${req.id} และส่งใบเสร็จเข้า LINE ลูกค้าแล้ว · ` + parts.map(p => `${p.type}: ` + (p.stock_cut ? `ตัดสต็อก ${p.stock_before} → ${p.stock_after}` : p.note)).join(' / '));
         },
         async accSet(c, field, v) {
             c[field] = v === '' ? '' : Math.max(0, Number(v) || 0);
