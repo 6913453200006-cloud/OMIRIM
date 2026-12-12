@@ -30,7 +30,6 @@
             max-width: 100vw;
         }
         body { background: #eef4fc; min-height: 100vh; min-height: 100dvh; }
-        /* ป้องกัน Safari บน iOS ซูมอัตโนมัติเวลาแตะช่องกรอกข้อความ */
         @media (max-width: 768px) {
             input, select, textarea { font-size: 16px !important; }
         }
@@ -46,13 +45,11 @@
             .shadow-lg { box-shadow: none !important; border: 1px solid #ccc; }
         }
         .print-only { display: none; }
-        /* พิมพ์เฉพาะใบเบิกสินค้า */
         @media print {
             body.print-slip-mode * { visibility: hidden !important; }
             body.print-slip-mode #slip, body.print-slip-mode #slip * { visibility: visible !important; }
             body.print-slip-mode #slip { position: absolute; left: 0; top: 0; width: 100%; max-width: none; margin: 0; box-shadow: none; }
         }
-        /* พิมพ์เฉพาะใบเสร็จรับเงิน (หลังบ้าน) */
         @media print {
             @page { size: A4 portrait; margin: 12mm; }
             body.print-receipt-mode * { visibility: hidden !important; }
@@ -60,7 +57,6 @@
             body.print-receipt-mode #receipt-print { position: absolute; left: 0; top: 0; width: 100%; max-width: none; margin: 0; box-shadow: none; }
         }
 
-        /* ===== การเคลื่อนไหวสไตล์โมบายแอป (v3.1.0) ===== */
         .page-enter-active, .page-leave-active { transition: opacity .22s ease, transform .22s cubic-bezier(.2,.8,.2,1); }
         .page-enter-from { opacity: 0; transform: translateY(10px); }
         .page-leave-to { opacity: 0; transform: translateY(-6px); }
@@ -89,7 +85,7 @@
 </head>
 <body>
     <div id="app" class="min-h-screen w-full overflow-x-hidden">
-<!-- ================= BACKEND (ADMIN - MOBILE APP UI v3.1.0 + LINE NOTIFY + UNIFIED LOGIN) ================= -->
+<!-- ================= BACKEND (ADMIN - MOBILE APP UI v3.2.0 + LINE NOTIFY + UNIFIED LOGIN) ================= -->
         <div v-if="role === 'admin'" class="min-h-screen flex relative">
 
             <!-- Unified Login Fallback (กรณีเปิด Admin.html โดยตรง) -->
@@ -126,11 +122,10 @@
             </div>
             </transition>
 
-            <!-- Admin Panel (Mobile Top Bar + Desktop Sidebar + Content + Mobile Bottom Nav) -->
+            <!-- Admin Panel -->
             <transition name="view">
             <div v-if="currentView !== 'admin-login'" class="flex flex-col md:flex-row flex-1 min-w-0 min-h-screen w-full">
 
-                <!-- แถบหัวแอปด้านบนสำหรับมือถือ (Sticky Glass Top Bar) -->
                 <header class="md:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-blue-100/80 pt-safe no-print">
                     <div class="px-4 h-14 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
@@ -158,7 +153,6 @@
                     </div>
                 </header>
 
-                <!-- Desktop Sidebar (แสดงเฉพาะหน้าจอใหญ่ md ขึ้นไป) -->
                 <aside class="hidden md:flex w-64 bg-gradient-to-b from-blue-600 to-blue-700 text-white min-h-screen flex-col no-print shadow-xl shrink-0">
                     <div class="p-5 text-center border-b border-white/15">
                         <div class="w-12 h-12 rounded-2xl bg-white/15 text-white flex items-center justify-center mx-auto mb-2">
@@ -195,7 +189,6 @@
                     </div>
                 </aside>
 
-                <!-- Main Content -->
                 <main class="flex-1 min-w-0 px-4 pt-4 pb-24 md:p-8 md:pb-12 overflow-y-auto">
 
                     <transition name="page" mode="out-in">
@@ -208,7 +201,6 @@
                             <span class="text-xs text-gray-500">อัปเดตอัตโนมัติ</span>
                         </div>
 
-                        <!-- แจ้งเตือนแชทรอตอบ -->
                         <div v-if="awaitCount" class="bg-amber-50 border border-amber-200 p-3.5 sm:p-4 rounded-2xl flex items-start gap-3 text-xs sm:text-sm text-amber-900 shadow-sm">
                             <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-600 flex items-center justify-center shrink-0">
                                 <i class="fas fa-bell"></i>
@@ -221,7 +213,6 @@
                             </div>
                         </div>
 
-                        <!-- การ์ดสรุปจำนวนเคส -->
                         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
                             <div @click="statusFilter = ''" class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-blue-100/80 cursor-pointer active:scale-[0.98] transition">
                                 <div class="flex items-center justify-between mb-2">
@@ -239,7 +230,6 @@
                             </div>
                         </div>
 
-                        <!-- การ์ดสถานะการซ่อมทั้งหมด -->
                         <div class="bg-white rounded-3xl shadow-sm border border-blue-100/80 p-4 sm:p-6">
                             <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
                                 <h3 class="text-base sm:text-lg font-bold text-gray-900">สถานะการซ่อมล่าสุด</h3>
@@ -249,7 +239,6 @@
                                 </div>
                             </div>
 
-                            <!-- แถบสัดส่วนสถานะ -->
                             <div class="status-bar flex h-2.5 rounded-full overflow-hidden bg-gray-100 mb-2">
                                 <div v-for="s in statusSummary" :key="s.key" :class="s.bar" class="status-seg h-full" :style="{ width: s.pct + '%' }" :title="s.key + ' ' + s.count + ' เคส'"></div>
                             </div>
@@ -257,7 +246,6 @@
                                 <span v-for="s in statusSummary" :key="s.key"><span :class="s.bar" class="inline-block w-2 h-2 rounded-full mr-1"></span>{{ s.key }}</span>
                             </div>
 
-                            <!-- รายการเคสแบบ App Cards สำหรับมือถือ -->
                             <div class="md:hidden space-y-2.5">
                                 <div v-for="c in dashCases" :key="c.id" class="bg-gray-50/80 rounded-2xl p-3.5 border border-gray-200/70">
                                     <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -275,7 +263,6 @@
                                 <div v-if="!dashCases.length" class="py-8 text-center text-sm text-gray-400">ไม่มีเคสในสถานะนี้</div>
                             </div>
 
-                            <!-- ตารางสำหรับจอคอม (md ขึ้นไป) -->
                             <div class="hidden md:block overflow-x-auto">
                                 <table class="w-full text-left text-sm">
                                     <thead class="bg-gray-50 border-b text-gray-600">
@@ -314,7 +301,6 @@
                     <div v-if="adminTab === 'received'" class="space-y-4">
                         <h2 class="hidden md:block text-2xl font-bold text-gray-900 mb-2">เคสงานใหม่จากลูกค้า (รอยืนยัน)</h2>
 
-                        <!-- มือถือ: การ์ดเคสงานใหม่ -->
                         <div class="md:hidden space-y-3">
                             <div v-for="c in cases.filter(c => c.status === 'รอรับงานซ่อม')" :key="c.id" class="bg-white rounded-3xl p-4 shadow-sm border border-blue-100/80 space-y-3">
                                 <div class="flex items-start justify-between gap-2">
@@ -342,7 +328,6 @@
                             </div>
                         </div>
 
-                        <!-- จอคอม: ตารางเคสงานใหม่ -->
                         <div class="hidden md:block bg-white rounded-3xl shadow-sm border border-blue-100/80 overflow-hidden">
                             <table class="w-full text-left text-sm">
                                 <thead class="bg-gray-50 border-b text-gray-600">
@@ -388,7 +373,6 @@
                         <h2 class="hidden md:block text-2xl font-bold text-gray-900">เคสกำลังดำเนินการ / รออะไหล่</h2>
                         <div class="space-y-5">
                             <div v-for="c in processCases" :key="c.id" class="bg-white rounded-3xl shadow-sm border border-blue-100/80 overflow-hidden">
-                                <!-- หัวการ์ดเคส -->
                                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5 p-4 sm:p-5 bg-gradient-to-r from-blue-50/70 to-white border-b border-blue-100/70">
                                     <div class="text-gray-700 space-y-1 text-xs sm:text-sm min-w-0">
                                         <div class="flex items-center gap-2 flex-wrap">
@@ -413,14 +397,12 @@
                                 </div>
 
                                 <div class="p-4 sm:p-5 space-y-5">
-                                    <!-- อาการเสีย -->
                                     <div class="bg-red-50/80 border border-red-200/80 p-3.5 sm:p-4 rounded-2xl">
                                         <p class="text-[11px] font-semibold text-red-400 uppercase">อาการเสียที่ลูกค้าแจ้ง</p>
                                         <p class="text-base sm:text-lg font-bold text-red-700 mt-0.5">{{ c.problem }}</p>
                                         <p v-if="c.problem_desc" class="whitespace-pre-line text-xs sm:text-sm text-gray-700 mt-1.5 pt-1.5 border-t border-red-100">{{ c.problem_desc }}</p>
                                     </div>
 
-                                    <!-- รูปภาพ -->
                                     <div>
                                         <h4 class="font-bold mb-2 text-gray-800 text-xs sm:text-sm"><i class="fas fa-images text-blue-500 mr-1.5"></i>ภาพตัวเครื่องจากลูกค้า (แตะเพื่อขยาย)</h4>
                                         <div v-if="photos(c).length" class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
@@ -429,7 +411,6 @@
                                         <p v-else class="text-xs text-gray-400">ไม่มีรูปแนบ</p>
                                     </div>
 
-                                    <!-- เช็คคลัง -->
                                     <div>
                                         <h4 class="font-bold mb-2 text-blue-700 text-xs sm:text-sm"><i class="fas fa-magnifying-glass mr-1.5"></i>เช็คอะไหล่ในคลัง ({{ c.model }})</h4>
                                         <div class="bg-gray-50 border border-gray-200/70 p-3 rounded-2xl text-xs sm:text-sm space-y-3">
@@ -449,7 +430,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- เสนอสินค้า/ราคา -->
                                     <div>
                                         <h4 class="font-bold mb-2 text-blue-700 text-xs sm:text-sm"><i class="fas fa-tags mr-1.5"></i>เสนอราคาให้ลูกค้า</h4>
                                         <div class="bg-blue-50/40 border border-blue-100 p-3.5 rounded-2xl text-xs sm:text-sm space-y-3">
@@ -477,7 +457,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- งานซ่อมเพิ่มเติม -->
                                     <div v-if="c.decision === 'accept'">
                                         <h4 class="font-bold mb-2 text-amber-700 text-xs sm:text-sm"><i class="fas fa-screwdriver-wrench mr-1.5"></i>เพิ่มงานซ่อมเพิ่มเติม (รวมในบิลหลังซ่อม)</h4>
                                         <div class="bg-amber-50/70 border border-amber-200/70 p-3.5 rounded-2xl text-xs sm:text-sm space-y-3">
@@ -502,13 +481,11 @@
                                         </div>
                                     </div>
 
-                                    <!-- ข้อความกับลูกค้า -->
                                     <div>
                                         <h4 class="font-bold mb-2 text-gray-800 text-xs sm:text-sm"><i class="fas fa-comments text-blue-500 mr-1.5"></i>ข้อความกับลูกค้า <span v-if="awaiting(c)" class="ml-1 text-[11px] bg-red-50 text-red-600 px-2 py-0.5 rounded-full">รอตอบ</span></h4>
                                         <chat-thread :msgs="msgs(c)" me="admin" :send="(t, id) => sendMsg(c, t, id)" :room="rooms[c.id] || ''" @live="l => mergeLive(c.id, l)" height="h-56"></chat-thread>
                                     </div>
 
-                                    <!-- ปุ่มปิดงาน / สถานะ -->
                                     <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
                                         <button @click="completeCase(c)" class="col-span-2 sm:col-span-1 bg-blue-600 text-white px-5 py-3 sm:py-2.5 rounded-2xl text-sm font-bold shadow-sm hover:bg-blue-700"><i class="fas fa-check mr-1"></i>ซ่อมเสร็จสิ้น</button>
                                         <button v-if="c.status !== 'รออะไหล่'" @click="changeCaseStatus(c, 'รออะไหล่')" class="bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold hover:bg-blue-100">รออะไหล่</button>
@@ -566,7 +543,6 @@
                             <p class="text-xs text-gray-500 mt-1">เฉพาะงานที่ซ่อมเสร็จสิ้นแล้ว · ต้นทุนและยอดขายแก้ไขเองได้</p>
                         </div>
 
-                        <!-- การ์ดสรุปยอดบัญชี -->
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-blue-100/80">
                                 <h4 class="text-gray-500 text-xs">งานที่เสร็จแล้ว</h4>
@@ -586,7 +562,6 @@
                             </div>
                         </div>
 
-                        <!-- มือถือ: การ์ดรายการบัญชี -->
                         <div class="md:hidden space-y-3">
                             <div v-for="r in ledger" :key="r.id" class="bg-white rounded-3xl p-4 shadow-sm border border-blue-100/80 space-y-3">
                                 <div class="flex items-start justify-between gap-2">
@@ -626,7 +601,6 @@
                             <div v-if="!ledger.length" class="bg-white rounded-3xl p-10 text-center text-gray-400 shadow-sm">ยังไม่มีงานที่ซ่อมเสร็จสิ้น</div>
                         </div>
 
-                        <!-- จอคอม: ตารางบัญชี -->
                         <div class="hidden md:block bg-white rounded-3xl shadow-sm border border-blue-100/80 overflow-x-auto">
                             <table class="w-full text-left text-sm min-w-[780px]">
                                 <thead class="bg-gray-50 border-b text-gray-600">
@@ -892,7 +866,7 @@
                     </transition>
                 </main>
 
-                <!-- แถบเมนูด้านล่างสำหรับมือถือ (Mobile Bottom Navigation Bar) -->
+                <!-- แถบเมนูด้านล่างสำหรับมือถือ -->
                 <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-blue-100 pb-safe shadow-[0_-4px_20px_rgba(31,111,229,0.06)] no-print">
                     <div class="grid grid-cols-5 items-center h-16 px-1">
                         <button @click="selectTab('dashboard')" :class="adminTab === 'dashboard' ? 'text-blue-600' : 'text-gray-400'" class="relative flex flex-col items-center justify-center gap-0.5 py-1">
@@ -924,12 +898,10 @@
             </transition>
         </div>
 
-        <!-- เลขเวอร์ชัน (แสดงบนจอคอมมุมล่างซ้าย) -->
         <div class="fixed bottom-2 left-3 z-30 text-xs select-none pointer-events-none no-print hidden md:block" :class="currentView === 'admin-login' ? 'text-gray-500' : 'text-blue-200'">Version {{ version }}</div>
 
     </div>
     <script>
-// ล็อคการย่อ-ขยายหน้าจอบนมือถือ (ป้องกัน Pinch-Zoom และ Double-Tap Zoom บน iOS/Android)
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
 document.addEventListener('gestureend', e => e.preventDefault(), { passive: false });
@@ -939,7 +911,7 @@ document.addEventListener('touchmove', e => { if (e.touches && e.touches.length 
 const FIREBASE_URL = 'https://omirim-d4467-default-rtdb.asia-southeast1.firebasedatabase.app';
 const ADMIN_SESSION_KEY = 'omirim_admin_session';
 const CUSTOMER_SESSION_KEY = 'repair_session';
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 
 const toArr = v => Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []);
 const normCase = c => {
@@ -1229,7 +1201,6 @@ createApp({
         'processCases.length'() { if (this.adminTab === 'process') this.ensureProcessPhotos(); }
     },
     async mounted() {
-        // ตรวจสอบว่าล็อกอินมาจากหน้าแรก (index.html) หรือยัง
         try {
             const s = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null');
             if (s && s.username) {
@@ -1249,23 +1220,27 @@ createApp({
     },
     beforeUnmount() { this.stopLive(); },
     methods: {
-        async sendLineNotify(c, text) {
-            if (!c || !text) return;
-            let uid = c.line_user_id;
-            if (!uid && c.owner) {
-                try {
-                    const uk = String(c.owner).trim().toLowerCase().replace(/[.#$\[\]\/]/g, '_');
-                    const u = await FB.get('users/' + uk);
-                    if (u && u.line_user_id) uid = u.line_user_id;
-                } catch (e) {}
-            }
-            if (!uid) return;
+        async sendLineNotify(c, opts) {
+            if (!c || !opts) return;
             try {
-                await fetch('/api/notify', {
+                const res = await fetch('/api/notify', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userId: uid, message: text })
+                    body: JSON.stringify({
+                        caseId: c.id,
+                        userId: c.line_user_id || '',
+                        model: c.model || '',
+                        title: opts.title || 'อัปเดตสถานะงานซ่อม',
+                        status: opts.status || c.status || '',
+                        message: opts.message || ''
+                    })
                 });
+                const data = await res.json();
+                if (data && data.ok && data.sent) {
+                    this.showToast(`ส่งแจ้งเตือนเข้า LINE ลูกค้า (${c.id}) เรียบร้อย`);
+                } else if (data && data.reason === 'line_api_error') {
+                    this.showToast(`บันทึกแล้ว (แจ้งเตือน LINE ไม่สำเร็จ: ลูกค้าอาจยังไม่ได้เพิ่มเพื่อน OA)`);
+                }
             } catch (e) {
                 console.error('LINE Notify error:', e);
             }
@@ -1314,7 +1289,6 @@ createApp({
             const pw = String(this.adminPass || '');
             if (!uname || !pw) { this.loginError = 'กรุณากรอก Username และ Password'; return; }
 
-            // 1. ตรวจสอบว่าเป็นบัญชี Admin หรือไม่
             const staff = STAFF.find(s => s.username.toLowerCase() === uname.toLowerCase() && s.password === pw);
             if (staff) {
                 this.staffName = staff.name;
@@ -1328,13 +1302,12 @@ createApp({
                 return;
             }
 
-            // 2. หากเป็นบัญชีลูกค้าทั่วไป ให้ส่งไปหน้าบ้าน (index.html) อัตโนมัติ
             try {
                 const key = uname.toLowerCase().replace(/[.#$\[\]\/]/g, '_');
                 const u = await FB.get('users/' + key);
                 const hash = await hashPw(uname, pw);
                 if (u && u.hash === hash) {
-                    const rec = { username: u.username, name: u.name || u.username, phone: u.phone || '', email: u.email || '', line_user_id: u.line_user_id || '' };
+                    const rec = { username: u.username, name: u.name || u.username, phone: u.phone || '', email: u.email || '', line_user_id: u.line_user_id || '', line_display_name: u.line_display_name || '' };
                     try { sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(rec)); } catch (e) {}
                     window.location.href = 'index.html';
                     return;
@@ -1352,11 +1325,21 @@ createApp({
         async setStatus(c, status) { c.status = status; await Store.setStatus(c.id, status); },
         async changeCaseStatus(c, status) {
             await this.setStatus(c, status);
-            this.sendLineNotify(c, `🔔 OMIRIM แจ้งอัปเดตสถานะ\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nสถานะใหม่: ${status}`);
+            this.sendLineNotify(c, {
+                title: 'อัปเดตสถานะงานซ่อม',
+                status: status,
+                message: status === 'รออะไหล่'
+                    ? 'ขณะนี้เครื่องของคุณอยู่ในสถานะ "รออะไหล่" เมื่ออะไหล่มาถึงช่างจะรีบดำเนินการต่อทันทีครับ'
+                    : `สถานะงานซ่อมของคุณเปลี่ยนเป็น "${status}" แล้วครับ`
+            });
         },
         async acceptCase(c) {
             await this.setStatus(c, 'กำลังดำเนินการ');
-            this.sendLineNotify(c, `🔧 OMIRIM แจ้งอัปเดตงานซ่อม\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nสถานะ: ร้านรับงานซ่อมแล้ว (กำลังดำเนินการตรวจสอบและเสนอราคา)`);
+            this.sendLineNotify(c, {
+                title: 'ร้านรับงานซ่อมเรียบร้อยแล้ว',
+                status: 'กำลังดำเนินการ',
+                message: 'ช่างได้รับเรื่องซ่อมของคุณแล้ว กำลังดำเนินการตรวจสอบอาการและประเมินราคาให้ครับ'
+            });
             this.selectTab('process');
         },
         photoCount(c) {
@@ -1420,7 +1403,11 @@ createApp({
             try {
                 await Store.markReceived(c.id, this.staffName, when);
                 this.showToast(`บันทึกรับเครื่องเคส ${c.id} แล้ว (ผู้รับ: ${this.staffName})`);
-                this.sendLineNotify(c, `📦 OMIRIM ร้านได้รับเครื่องของคุณแล้ว\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nเวลา: ${when}\n\n💡 กรุณาเข้าไปกรอกรหัสผ่านหน้าจอในหน้าติดตามสถานะ เพื่อให้ช่างทดสอบเครื่องครับ`);
+                this.sendLineNotify(c, {
+                    title: 'ร้านได้รับเครื่องเรียบร้อยแล้ว',
+                    status: c.status || 'กำลังดำเนินการ',
+                    message: `รับเครื่องเมื่อ: ${when}\nกรุณากดปุ่มด้านล่างเพื่อเข้าไปกรอกรหัสผ่านหน้าจอ ให้ช่างทดสอบเครื่องครับ`
+                });
             }
             catch (e) { c.received_by = ''; c.received_at = ''; alert('บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'); }
         },
@@ -1451,7 +1438,11 @@ createApp({
             try {
                 await Store.addAddon(c.id, a);
                 this.showToast(`เพิ่มงานซ่อมเพิ่ม "${type}" เข้าบิลแล้ว`);
-                this.sendLineNotify(c, `➕ OMIRIM แจ้งรายการซ่อมเพิ่มเติม\nรหัสเคส: ${c.id}\nรายการ: ${cat} · ${type}\nราคา: ${this.baht(price)}`);
+                this.sendLineNotify(c, {
+                    title: 'เพิ่มรายการซ่อมเพิ่มเติม',
+                    status: c.status || 'กำลังดำเนินการ',
+                    message: `รายการที่เพิ่ม: ${cat} · ${type}\nราคา: ${this.baht(price)}`
+                });
             }
             catch (e) { c.addons = (c.addons || []).filter(x => x.id !== a.id); alert('เพิ่มรายการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'); }
         },
@@ -1466,7 +1457,11 @@ createApp({
             try {
                 await Store.cancel(c.id, new Date().toLocaleString('th-TH'));
                 this.showToast(`ยกเลิกงานซ่อมเคส ${c.id} แล้ว`);
-                this.sendLineNotify(c, `❌ OMIRIM แจ้งยกเลิกงานซ่อม\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nหากมีข้อสงสัยสามารถทักแชทสอบถามร้านได้เลยครับ`);
+                this.sendLineNotify(c, {
+                    title: 'แจ้งยกเลิกงานซ่อม',
+                    status: 'ยกเลิก',
+                    message: 'รายการส่งซ่อมเคสนี้ถูกยกเลิกแล้ว หากมีข้อสงสัยสามารถกดดูรายละเอียดหรือสอบถามทางร้านได้เลยครับ'
+                });
             }
             catch (e) { alert('ยกเลิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'); }
         },
@@ -1515,7 +1510,11 @@ createApp({
             if (!picks.length) {
                 if (!confirm('เคสนี้ลูกค้ายังไม่ได้เลือกซ่อมจากข้อเสนอราคา\nปิดงานโดยไม่ตัดสต็อกและไม่ออกใบเบิก ใช่ไหม?')) return;
                 await this.setStatus(c, 'เสร็จสิ้น');
-                this.sendLineNotify(c, `✅ OMIRIM ซ่อมเสร็จเรียบร้อยแล้ว!\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nสามารถติดต่อรับเครื่องคืนได้เลยครับ`);
+                this.sendLineNotify(c, {
+                    title: 'ซ่อมเสร็จสิ้นเรียบร้อยแล้ว',
+                    status: 'เสร็จสิ้น',
+                    message: 'เครื่องของคุณซ่อมเสร็จเรียบร้อยแล้ว สามารถติดต่อรับเครื่องคืนได้เลยครับ'
+                });
                 this.showToast('ปิดงานแล้ว (ไม่มีใบเบิก เพราะไม่มีอะไหล่ที่ลูกค้าเลือก)'); return;
             }
             if (!this.invReady) { alert('กำลังโหลดคลังสินค้า กรุณารอสักครู่แล้วลองใหม่'); return; }
@@ -1535,7 +1534,11 @@ createApp({
             c.status = 'เสร็จสิ้น'; c.requisition = req; c.done_at = req.at;
             await Store.complete(c.id, req);
             const totalSale = parts.reduce((s, p) => s + (Number(p.price) || 0), 0);
-            this.sendLineNotify(c, `✅ OMIRIM ซ่อมเสร็จเรียบร้อยแล้ว!\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\nยอดรวมทั้งสิ้น: ${this.baht(totalSale)}\n\nสามารถติดต่อรับเครื่องคืนและดูใบเสร็จรับเงินในระบบได้เลยครับ`);
+            this.sendLineNotify(c, {
+                title: 'ซ่อมเสร็จสิ้นเรียบร้อยแล้ว!',
+                status: 'เสร็จสิ้น',
+                message: `ยอดรวมค่าซ่อมทั้งสิ้น: ${this.baht(totalSale)}\nสามารถติดต่อรับเครื่องคืนและดูใบเสร็จรับเงินในระบบได้เลยครับ`
+            });
             this.showToast(`ออกใบเบิก ${req.id} แล้ว · ` + parts.map(p => `${p.type}: ` + (p.stock_cut ? `ตัดสต็อก ${p.stock_before} → ${p.stock_after}` : p.note)).join(' / ') + ' (ดูที่ "5. รายการบัญชี")');
         },
         async accSet(c, field, v) {
@@ -1553,7 +1556,11 @@ createApp({
             delete this.offerDrafts[c.id];
             await Store.setOffers(c.id, c.offers, c.offer_date);
             const listText = c.offers.map((o, idx) => `${idx + 1}. ${o.category} (${o.type}) - ${this.baht(o.price)}`).join('\n');
-            this.sendLineNotify(c, `💰 OMIRIM เสนอราคาซ่อม\nรหัสเคส: ${c.id}\nรุ่น: ${c.model}\n\nรายการเสนอราคา:\n${listText}\n\nกรุณากดเปิดลิงก์เพื่อเลือกยืนยันการซ่อมครับ`);
+            this.sendLineNotify(c, {
+                title: 'ร้านส่งข้อเสนอราคาซ่อมแล้ว',
+                status: 'รอตัดสินใจราคา',
+                message: `รายการเสนอราคา:\n${listText}\n\nกรุณากดปุ่มด้านล่างเพื่อเลือกยืนยันการซ่อมครับ`
+            });
             this.showToast('ส่งข้อเสนอราคาให้ลูกค้าแล้ว');
         },
         msgs(c) { return thread(c); },
@@ -1564,7 +1571,11 @@ createApp({
             const t = String(text || '').trim(); if (!t) return false;
             try {
                 await Store.addMessage(c.id, { id: id || newMsgId(), from: 'admin', text: t, at: new Date().toISOString() });
-                this.sendLineNotify(c, `💬 ข้อความใหม่จากร้าน OMIRIM (${c.id})\n"${t}"`);
+                this.sendLineNotify(c, {
+                    title: 'ข้อความใหม่จากทางร้าน',
+                    status: c.status || '',
+                    message: `"${t}"`
+                });
                 return true;
             }
             catch (e) { return false; }
